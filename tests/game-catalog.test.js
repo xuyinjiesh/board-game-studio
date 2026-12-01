@@ -8,7 +8,8 @@ test('every built-in has gameplay tags, dated research sources and valid complex
   for(const game of examples){
     const info=classificationFor(game.id);
     assert.ok(info.tags.length>=2);
-    assert.ok(info.level>=1&&info.level<=5);
+    if(info.ratings.length)assert.ok(info.level>=1&&info.level<=5);
+    else{assert.equal(info.level,null);assert.equal(info.label,'待评');assert.ok(info.note);}
     for(const rating of info.ratings){
       assert.ok(rating.weight>=1&&rating.weight<=5);
       assert.equal(new URL(rating.url).protocol,'https:');

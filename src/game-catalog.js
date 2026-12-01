@@ -2,6 +2,7 @@
 export const CATALOG_CHECKED='2026-10-29';
 const bgg=(id,name,weight)=>({name,weight,url:`https://boardgamegeek.com/boardgame/${id}`});
 export const gameCatalog={
+  'pocket-pokemon':{name:'口袋宝可梦',tags:['地图探索','资源管理','风险抉择'],ratings:[],note:'粉丝自制剧本，无独立的 BGG 复杂度评分。'},
   'tin-helm':{name:'锡盔',tags:['地牢探险','风险抉择','资源管理'],ratings:[bgg(347900,'锡盔',1.46)],note:'2026-11-06 核对；复杂度参考基础版，奖励卡另行选用。'},
   friday:{name:'星期五',tags:['牌库构筑','风险抉择','资源管理'],ratings:[bgg(43570,'星期五',2.16)],note:'2026-11-06 核对；四档难度均基于同一基础规则。'},
   grove:{name:'果丛',tags:['空间拼放','图案构建'],ratings:[{...bgg(329873,'果丛',1.31),url:'https://boardgameoftheyear.org/game/329873?summary=alltime',indirect:true}]},
@@ -19,6 +20,7 @@ export function difficultyLevel(weight){
 export function classificationFor(gameId){
   const entry=Object.hasOwn(gameCatalog,gameId)?gameCatalog[gameId]:null;
   if(!entry)return {tags:['自制游戏'],level:null,label:'待评',score:'',ratings:[]};
+  if(!entry.ratings.length)return {...entry,level:null,label:'待评',score:''};
   const weights=entry.ratings.map(rating=>rating.weight),min=Math.min(...weights),max=Math.max(...weights);
   const low=difficultyLevel(min),high=difficultyLevel(max);
   return {...entry,level:high,label:low===high?difficultyLabels[high-1]:`${difficultyLabels[low-1]}–${difficultyLabels[high-1]}`,score:min===max?min.toFixed(2):`${min.toFixed(2)}–${max.toFixed(2)}`};

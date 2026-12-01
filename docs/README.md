@@ -13,6 +13,8 @@ README 介绍整体功能；详细操作、内部实现、游戏专用行为与�
 
 ## 游戏文档
 
+- [口袋宝可梦 / Pokémon in My Pocket](games/pocket-pokemon.md) · 自由桌面、牌堆操作、手动计数和旧存档转换。
+
 - [锡盔 / Tin Helm](games/tin-helm.md)：双面组件、种族职业组合、基础与奖励地城、探索与换层辅助、手动战斗。
 
 - [星期五 / Friday](games/friday.md)：四档难度、危险二选一、衰老重洗、三轮阶段与海盗决战辅助。

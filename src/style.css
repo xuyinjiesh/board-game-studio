@@ -243,3 +243,34 @@ dialog:has(.deck-search-list){width:640px}
 #app[data-game="tin-helm"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-guide{display:block;inset:0;border:2px dashed #c7b78d55;border-radius:7px;background:#c7b78d09}
 #app[data-game="tin-helm"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-label{top:50%;transform:translate(-50%,-50%);width:90%;font-size:16px}
 @media(max-width:650px){.th-toolbar{gap:4px;padding:6px 8px}.th-toolbar>div{gap:4px}.th-toolbar button,.th-toolbar select{padding:5px 7px;font-size:11px}.th-toolbar small{display:none}.th-toolbar span{font-size:10px}.th-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Pocket Pokémon: keep the choices close to the current encounter. */
+#app[data-game="pocket-pokemon"] #game-controls{width:min(760px,calc(100% - 226px));max-width:none}
+#app[data-game="pocket-pokemon"][data-mode="edit"] #game-controls{display:none}
+.pp-toolbar{display:grid;gap:8px;max-height:min(230px,41dvh);overflow:auto;padding:10px 13px;background:#173730f5;color:#fff6df;border:1px solid #b2cc91a0;border-radius:12px;box-shadow:0 6px 24px #0d211f69;scrollbar-width:thin}
+.pp-summary,.pp-context,.pp-meters,.pp-links,.pp-choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pp-summary{justify-content:space-between;gap:6px 12px}.pp-mission{display:flex;flex-direction:column;gap:1px}.pp-mission span{font-size:10px;color:#c2d4a9;letter-spacing:1px}.pp-mission strong{font-size:14px;color:#ffeb9b}
+.pp-meters{gap:5px;font-size:11px;font-variant-numeric:tabular-nums}.pp-meters>span{padding:4px 7px;border-radius:5px;background:#ffffff12;white-space:nowrap}.pp-meters small{color:#d5e1ce}.pp-hp b{color:#ffb6a6}.pp-attack b{color:#fff19c}.pp-clock b{color:#c0eab5}.pp-clock[data-urgent=true]{background:#674039}.pp-clock[data-urgent=true] b{color:#ffd3ae}
+.pp-links{gap:4px}.pp-toolbar button{padding:5px 9px;min-height:34px;color:#fff6df;background:#ffffff0d;border:1px solid #bfd29a70;border-radius:6px;font-size:11px;line-height:1.4;white-space:normal}.pp-toolbar button:hover:not(:disabled){color:#fff9df;background:#a6c58235}.pp-toolbar .pp-primary{background:#f1d465;color:#24372a;border-color:#f1d465;font-weight:650}.pp-toolbar .pp-primary:hover:not(:disabled){background:#ffe68e;color:#24372a}
+.pp-context{font-size:11px;color:#cbdcbb;gap:4px 12px}.pp-context strong{color:#fff8e7}.pp-notice{padding:7px 8px;border-left:2px solid #e0c966;background:#071b184d;color:#fcf4d7;border-radius:3px;font-size:11px;line-height:1.45;overflow-wrap:anywhere}.pp-choices{gap:5px}
+.pp-catalog-section{margin:16px 0 24px}.pp-catalog-section h3{font-size:14px;margin-bottom:9px}.pp-catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:12px}.pp-catalog figure{margin:0}.pp-catalog img{width:100%;border-radius:6px;display:block}.pp-catalog figcaption{font-size:11px;padding:5px 0;color:#4e604a}
+#app[data-game="pocket-pokemon"] .scene .token-body{box-shadow:0 2px 4px #071c12aa;border:2px solid #fff0a8}
+#app[data-game="pocket-pokemon"] .scene .token-body:has(img){background:#f9df72}
+.pp-counter{font-size:11px;line-height:1;color:#fffbea}
+#app[data-game="pocket-pokemon"][data-mode="play"] .scene .deck .pile-label{display:block;top:calc(100% + 16px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff6df;font-size:15px;text-shadow:0 1px 3px #071c12}
+#app[data-game="pocket-pokemon"][data-mode="play"] .scene .deck-caption{display:block;top:calc(100% + 12px);color:#fff6df;font-size:16px;text-shadow:0 1px 3px #071c12}
+#app[data-game="pocket-pokemon"] .scene .token-body:has(.pp-trail){border:2px dashed #6f5731;border-radius:5px;box-shadow:0 1px 4px #47381288}.pp-trail{display:block;width:70%;height:2px;border-radius:2px;background:#6f5731}
+#app[data-game="pocket-pokemon"] .scene .deck:has(.empty-pile) .pile-guide{display:block;inset:0;border:2px dashed #f1e1ab82;border-radius:6px;background:#062a272e}
+.pp-encounter{color:#ffe6a7;font-size:11px;font-weight:650}.pp-encounter small{color:#d5e1ce;font-weight:400}
+@media(max-width:760px){#app[data-game="pocket-pokemon"] #game-controls{top:50px;width:calc(100% - 18px)}.pp-toolbar{padding:7px 8px;gap:5px}.pp-summary{gap:4px 6px}.pp-mission strong{font-size:12px}.pp-summary button{padding:3px 6px;min-height:28px}.pp-context{gap:4px 8px}.pp-choices button{min-height:36px}}
+
+.pp-sandbox,.pp-sandbox-counters,.pp-sandbox-counter{display:flex;align-items:center;gap:8px}
+.pp-sandbox{justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.pp-sandbox-counters{flex-wrap:wrap;gap:4px 9px}
+.pp-sandbox-counter{gap:4px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.pp-sandbox-counter span{text-align:center;min-width:50px}
+.pp-sandbox-counter b{color:#ffeb9b}
+.pp-sandbox-counter button{padding:0;min-width:32px;min-height:34px;font-size:16px}
+.pp-card-tools{display:none;gap:4px}
+#app:has(.scene .card.selected:not(.locked)) .pp-card-tools{display:flex}
+@media(max-width:420px){.pp-sandbox-counter{font-size:11px;gap:3px}.pp-sandbox-counter span{min-width:unset}.pp-sandbox-counter button{min-width:26px}.pp-sandbox-counters{gap:4px 6px}}

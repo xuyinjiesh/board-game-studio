@@ -302,13 +302,13 @@ function settingsHTML(){return `<div class="project-fields"><h3>项目资料</h3
 function transformScene(){scene.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;$('#zoom-label').textContent=`${Math.round(zoom*100)}%`;renderDeckDrawTools();updateBoardImages();syncFloatingHandCard();}
 function fitObjects(items){
   const r=viewport.getBoundingClientRect();if(!r.width||!r.height)return;
-  const insets=game()?.viewInsets?.(r)||{},width=r.width-(insets.left||0)-(insets.right||0);
+  const insets=game()?.viewInsets?.(r,state)||{},width=r.width-(insets.left||0)-(insets.right||0);
   const height=r.height-(handView.hidden?0:handView.offsetHeight+30)-(insets.top||0)-(insets.bottom||0);
   if(state.mode==='play')items=items.filter(o=>!o.handId);
   if(!items.length){zoom=1;pan={x:r.width/2-720,y:height/2-500};transformScene();return;}
   const bounds=items.map(o=>{const {w,h}=dimensions(state,o),a=o.rotation*Math.PI/180,hw=(Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*h)/2,hh=(Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*h)/2;return {left:o.x-hw,right:o.x+hw,top:o.y-hh,bottom:o.y+hh};});
   const left=Math.min(...bounds.map(b=>b.left)),right=Math.max(...bounds.map(b=>b.right)),top=Math.min(...bounds.map(b=>b.top)),bottom=Math.max(...bounds.map(b=>b.bottom));
-  zoom=Math.max(.2,Math.min(1.2,(width-100)/(right-left),(height-(handView.hidden?140:100))/(bottom-top)));
+  zoom=Math.max(.2,Math.min(1.2,(width-(insets.horizontalPadding??100))/(right-left),(height-(handView.hidden?140:100))/(bottom-top)));
   pan={x:(insets.left||0)+width/2-(left+right)/2*zoom,y:(insets.top||0)+height/2-(top+bottom)/2*zoom};transformScene();
 }
 function fitTable(items){const bounds=game()?.tableBounds;fitObjects(bounds?[...items,{...bounds,rotation:0}]:items);}
@@ -466,7 +466,7 @@ function gameAction(action,value){
   // Apply to an isolated draft: a rejected action must leave the table and undo intact.
   const draft=structuredClone(state);
   const message=game().act(draft,action,value,[...selected]);
-  mutate(()=>{state=draft;selected=new Set([...selected].filter(id=>state.objects.some(o=>o.id===id)));},{audio:'drop'});
+  mutate(()=>{state=draft;selected=new Set([...selected].filter(id=>state.objects.some(o=>o.id===id)));},{audio:'drop',fitView:message?.fitView===true});
   if(action==='choose-hero'){$('#modal').close();fit();}
   if(message?.closeDialog)$('#modal').close();
   if(typeof message==='string')notify(message);else if(message?.message)notify(message.message);
