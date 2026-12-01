@@ -1,0 +1,2893 @@
+{
+  "version": 1,
+  "source": {
+    "filename": "锡王国分享素材.pdf",
+    "pages": 8,
+    "sha256": "3c9396de238c175a5710c78bf58b017d540062631a05eb8ae30fed51696ba5ed",
+    "slotsPerPage": {
+      "1": 9,
+      "2": 9,
+      "3": 9,
+      "4": 9,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16
+    }
+  },
+  "assetBase": "/assets/tin-realm/",
+  "coordinateSystem": "Image-local [x, y] fractions from the upper-left; x right, y down.",
+  "cards": [
+    {
+      "id": "event-altar",
+      "group": "event",
+      "name": "祭坛",
+      "front": "cards/event-altar-front.webp",
+      "back": "cards/event-altar-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          21.26,
+          199.84,
+          287.72
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          21.26,
+          591.02,
+          287.72
+        ]
+      },
+      "backId": "camp",
+      "backName": "营地"
+    },
+    {
+      "id": "event-crossroads",
+      "group": "event",
+      "name": "十字路口",
+      "front": "cards/event-crossroads-front.webp",
+      "back": "cards/event-crossroads-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          21.26,
+          395.43,
+          287.72
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          21.26,
+          395.43,
+          287.72
+        ]
+      },
+      "backId": "mushrooms",
+      "backName": "蘑菇林"
+    },
+    {
+      "id": "event-oak-guardian",
+      "group": "event",
+      "name": "橡木守护者",
+      "front": "cards/event-oak-guardian-front.webp",
+      "back": "cards/event-oak-guardian-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          21.26,
+          591.02,
+          287.72
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          21.26,
+          199.84,
+          287.72
+        ]
+      },
+      "backId": "maze",
+      "backName": "迷宫"
+    },
+    {
+      "id": "event-wanderer",
+      "group": "event",
+      "name": "流浪者",
+      "front": "cards/event-wanderer-front.webp",
+      "back": "cards/event-wanderer-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          287.72,
+          199.84,
+          554.17
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          287.72,
+          591.02,
+          554.17
+        ]
+      },
+      "backId": "water",
+      "backName": "水源"
+    },
+    {
+      "id": "hero-dwarf",
+      "group": "hero",
+      "name": "矮人",
+      "front": "cards/hero-dwarf-front.webp",
+      "back": "cards/hero-dwarf-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          287.72,
+          395.43,
+          554.17
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          287.72,
+          395.43,
+          554.17
+        ]
+      },
+      "promo": false,
+      "race": {
+        "health": 8,
+        "energy": 8,
+        "food": 1
+      },
+      "job": {
+        "health": 4,
+        "energy": 3,
+        "damage": [
+          2,
+          5,
+          7
+        ],
+        "gear": [
+          "shortbow",
+          "raven"
+        ]
+      },
+      "backId": "ranger",
+      "backName": "游侠"
+    },
+    {
+      "id": "hero-caveman",
+      "group": "hero",
+      "name": "穴居人",
+      "front": "cards/hero-caveman-front.webp",
+      "back": "cards/hero-caveman-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          287.72,
+          591.02,
+          554.17
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          287.72,
+          199.84,
+          554.17
+        ]
+      },
+      "promo": false,
+      "race": {
+        "health": 7,
+        "energy": 7,
+        "food": 0
+      },
+      "job": {
+        "health": 5,
+        "energy": 2,
+        "damage": [
+          2,
+          5,
+          8
+        ],
+        "gear": [
+          "helmet",
+          "longsword"
+        ]
+      },
+      "backId": "sentry",
+      "backName": "哨兵"
+    },
+    {
+      "id": "hero-elf",
+      "group": "hero",
+      "name": "森林精灵",
+      "front": "cards/hero-elf-front.webp",
+      "back": "cards/hero-elf-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          554.17,
+          199.84,
+          820.63
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          554.17,
+          591.02,
+          820.63
+        ]
+      },
+      "promo": false,
+      "race": {
+        "health": 7,
+        "energy": 9,
+        "food": 1
+      },
+      "job": {
+        "health": 2,
+        "energy": 4,
+        "damage": [
+          2,
+          4,
+          6
+        ],
+        "gear": [
+          "staff",
+          "charm"
+        ]
+      },
+      "backId": "wizard",
+      "backName": "巫师"
+    },
+    {
+      "id": "hero-satyr",
+      "group": "hero",
+      "name": "半羊人",
+      "front": "cards/hero-satyr-front.webp",
+      "back": "cards/hero-satyr-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          554.17,
+          395.43,
+          820.63
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          554.17,
+          395.43,
+          820.63
+        ]
+      },
+      "promo": true,
+      "race": {
+        "health": 7,
+        "energy": 8,
+        "food": 2
+      },
+      "job": {
+        "health": 2,
+        "energy": 3,
+        "damage": [
+          2,
+          4,
+          6
+        ],
+        "gear": [
+          "staff",
+          "toolkit",
+          "charm"
+        ]
+      },
+      "backId": "ratcatcher",
+      "backName": "捕鼠人"
+    },
+    {
+      "id": "gear-shortbow",
+      "group": "gear",
+      "name": "短弓",
+      "front": "cards/gear-shortbow-front.webp",
+      "back": "cards/gear-shortbow-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          412.44,
+          429.45,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          412.44,
+          307.56,
+          608.03
+        ]
+      },
+      "backId": "staff",
+      "backName": "法杖"
+    },
+    {
+      "id": "gear-helmet",
+      "group": "gear",
+      "name": "铁盔",
+      "front": "cards/gear-helmet-front.webp",
+      "back": "cards/gear-helmet-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 3,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          412.44,
+          571.18,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          412.44,
+          165.83,
+          608.03
+        ]
+      },
+      "backId": "raven",
+      "backName": "乌鸦"
+    },
+    {
+      "id": "gear-charm",
+      "group": "gear",
+      "name": "护身符",
+      "front": "cards/gear-charm-front.webp",
+      "back": "cards/gear-charm-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 4,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          608.03,
+          145.98,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 4,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          608.03,
+          591.02,
+          803.62
+        ]
+      },
+      "backId": "longsword",
+      "backName": "长剑"
+    },
+    {
+      "id": "enemy-spider",
+      "group": "enemy",
+      "name": "灾厄蜘蛛",
+      "front": "cards/enemy-spider-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 4,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          608.03,
+          287.72,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 4,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          608.03,
+          449.29,
+          803.62
+        ]
+      },
+      "health": 4,
+      "attack": 1,
+      "defense": 0,
+      "favor": 1,
+      "undead": false,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-crawler",
+      "group": "enemy",
+      "name": "爬行骨",
+      "front": "cards/enemy-crawler-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 4,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          608.03,
+          429.45,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 4,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          608.03,
+          307.56,
+          803.62
+        ]
+      },
+      "health": 4,
+      "attack": 0,
+      "defense": 2,
+      "favor": 1,
+      "undead": true,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-bandit",
+      "group": "enemy",
+      "name": "强盗",
+      "front": "cards/enemy-bandit-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 4,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          608.03,
+          571.18,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 4,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          608.03,
+          165.83,
+          803.62
+        ]
+      },
+      "health": 4,
+      "attack": 1,
+      "defense": 1,
+      "favor": 1,
+      "undead": false,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-wolf",
+      "group": "enemy",
+      "name": "恐狼",
+      "front": "cards/enemy-wolf-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          21.26,
+          145.98,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 1,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          21.26,
+          591.02,
+          216.85
+        ]
+      },
+      "health": 4,
+      "attack": 2,
+      "defense": 0,
+      "favor": 1,
+      "undead": false,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-hunter",
+      "group": "enemy",
+      "name": "骸骨猎人",
+      "front": "cards/enemy-hunter-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          21.26,
+          287.72,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          21.26,
+          449.29,
+          216.85
+        ]
+      },
+      "health": 4,
+      "attack": 1,
+      "defense": 1,
+      "favor": 1,
+      "undead": true,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-golem",
+      "group": "enemy",
+      "name": "颅骨魔像",
+      "front": "cards/enemy-golem-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          21.26,
+          429.45,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          21.26,
+          307.56,
+          216.85
+        ]
+      },
+      "health": 5,
+      "attack": 3,
+      "defense": 3,
+      "favor": 2,
+      "undead": true,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-bloodcap",
+      "group": "enemy",
+      "name": "血冠菇",
+      "front": "cards/enemy-bloodcap-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 1,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          21.26,
+          571.18,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          21.26,
+          165.83,
+          216.85
+        ]
+      },
+      "health": 5,
+      "attack": 0,
+      "defense": 1,
+      "favor": 2,
+      "undead": false,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-lich",
+      "group": "enemy",
+      "name": "巫妖",
+      "front": "cards/enemy-lich-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          216.85,
+          145.98,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 2,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          216.85,
+          591.02,
+          412.44
+        ]
+      },
+      "health": 5,
+      "attack": 2,
+      "defense": 0,
+      "favor": 2,
+      "undead": false,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "enemy-rat",
+      "group": "enemy",
+      "name": "暗黑鼠",
+      "front": "cards/enemy-rat-front.webp",
+      "back": "cards/enemy-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          216.85,
+          287.72,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          216.85,
+          449.29,
+          412.44
+        ]
+      },
+      "health": 2,
+      "attack": 0,
+      "defense": 0,
+      "favor": 1,
+      "undead": false,
+      "backName": "敌人牌库"
+    },
+    {
+      "id": "loot-leaf",
+      "group": "loot",
+      "name": "烟叶",
+      "front": "cards/loot-leaf-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          216.85,
+          429.45,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          216.85,
+          307.56,
+          412.44
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-heart",
+      "group": "loot",
+      "name": "树之心",
+      "front": "cards/loot-heart-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 2,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          216.85,
+          571.18,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          216.85,
+          165.83,
+          412.44
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-elixir",
+      "group": "loot",
+      "name": "灵药",
+      "front": "cards/loot-elixir-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          412.44,
+          145.98,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 3,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          412.44,
+          591.02,
+          608.03
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-dust",
+      "group": "loot",
+      "name": "烟尘粉",
+      "front": "cards/loot-dust-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          412.44,
+          287.72,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          412.44,
+          449.29,
+          608.03
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-axe",
+      "group": "loot",
+      "name": "战斧",
+      "front": "cards/loot-axe-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          412.44,
+          429.45,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          412.44,
+          307.56,
+          608.03
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-sunblade",
+      "group": "loot",
+      "name": "日曜之刃",
+      "front": "cards/loot-sunblade-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 3,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          412.44,
+          571.18,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          412.44,
+          165.83,
+          608.03
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-path-map",
+      "group": "loot",
+      "name": "路径图",
+      "front": "cards/loot-path-map-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 4,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          608.03,
+          145.98,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 4,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          608.03,
+          591.02,
+          803.62
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-antidote",
+      "group": "loot",
+      "name": "解毒剂",
+      "front": "cards/loot-antidote-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 4,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          608.03,
+          287.72,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 4,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          608.03,
+          449.29,
+          803.62
+        ]
+      },
+      "promo": false,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "loot-redemption",
+      "group": "loot",
+      "name": "救赎",
+      "front": "cards/loot-redemption-front.webp",
+      "back": "cards/loot-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 4,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          608.03,
+          429.45,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 4,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          608.03,
+          307.56,
+          803.62
+        ]
+      },
+      "promo": true,
+      "backName": "战利品牌库"
+    },
+    {
+      "id": "explore-obelisk",
+      "group": "explore",
+      "name": "方尖碑",
+      "front": "cards/explore-obelisk-front.webp",
+      "back": "cards/explore-obelisk-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 3,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          554.17,
+          341.58,
+          749.76
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          253.7,
+          554.17,
+          395.43,
+          749.76
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "water",
+        "right": "skull"
+      },
+      "icons": [
+        "trap",
+        "loot"
+      ],
+      "results": {
+        "enemy": "hunter",
+        "trap": {
+          "stat": "health",
+          "amount": 1
+        },
+        "encounter": "mushrooms",
+        "loot": "elixir"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-old-ferry",
+      "group": "explore",
+      "name": "古渡口",
+      "front": "cards/explore-old-ferry-front.webp",
+      "back": "cards/explore-old-ferry-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 3,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          341.58,
+          554.17,
+          483.31,
+          749.76
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          111.97,
+          554.17,
+          253.7,
+          749.76
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "water",
+        "right": "water"
+      },
+      "icons": [
+        "enemy",
+        "encounter"
+      ],
+      "results": {
+        "enemy": "rat",
+        "trap": {
+          "stat": "health",
+          "amount": 2
+        },
+        "encounter": "oak-guardian",
+        "loot": "elixir"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-dead-coast",
+      "group": "explore",
+      "name": "亡者海岸",
+      "front": "cards/explore-dead-coast-front.webp",
+      "back": "cards/explore-dead-coast-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          21.26,
+          145.98,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 1,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          21.26,
+          591.02,
+          216.85
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "mountain",
+        "right": "water"
+      },
+      "icons": [
+        "trap",
+        "enemy"
+      ],
+      "results": {
+        "enemy": "random",
+        "trap": {
+          "stat": "energy",
+          "amount": 2
+        },
+        "encounter": "crossroads",
+        "loot": "random"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-bone-rock",
+      "group": "explore",
+      "name": "白骨岩",
+      "front": "cards/explore-bone-rock-front.webp",
+      "back": "cards/explore-bone-rock-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          21.26,
+          287.72,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          21.26,
+          449.29,
+          216.85
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "forest",
+        "right": "skull"
+      },
+      "icons": [
+        "enemy",
+        "loot"
+      ],
+      "results": {
+        "enemy": "lich",
+        "trap": {
+          "stat": "poison",
+          "amount": 1
+        },
+        "encounter": "oak-guardian",
+        "loot": "leaf"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-dark-pool",
+      "group": "explore",
+      "name": "黑暗深潭",
+      "front": "cards/explore-dark-pool-front.webp",
+      "back": "cards/explore-dark-pool-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          21.26,
+          429.45,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          21.26,
+          307.56,
+          216.85
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "mountain",
+        "right": "mountain"
+      },
+      "icons": [
+        "enemy",
+        "water"
+      ],
+      "results": {
+        "enemy": "bloodcap",
+        "trap": {
+          "stat": "poison",
+          "amount": 1
+        },
+        "encounter": "rat",
+        "loot": "heart"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-dead-oak",
+      "group": "explore",
+      "name": "枯亡橡树",
+      "front": "cards/explore-dead-oak-front.webp",
+      "back": "cards/explore-dead-oak-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 1,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          21.26,
+          571.18,
+          216.85
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          21.26,
+          165.83,
+          216.85
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "skull",
+        "right": "forest"
+      },
+      "icons": [
+        "encounter",
+        "camp"
+      ],
+      "results": {
+        "enemy": "crawler",
+        "trap": null,
+        "encounter": "wanderer",
+        "loot": "path-map"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-dark-forest",
+      "group": "explore",
+      "name": "幽暗森林",
+      "front": "cards/explore-dark-forest-front.webp",
+      "back": "cards/explore-dark-forest-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          216.85,
+          145.98,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 2,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          216.85,
+          591.02,
+          412.44
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "forest",
+        "right": "forest"
+      },
+      "icons": [
+        "enemy"
+      ],
+      "results": {
+        "enemy": "golem",
+        "trap": {
+          "stat": "energy",
+          "amount": 2
+        },
+        "encounter": "maze",
+        "loot": "empty"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-fear-pyramid",
+      "group": "explore",
+      "name": "恐惧金字塔",
+      "front": "cards/explore-fear-pyramid-front.webp",
+      "back": "cards/explore-fear-pyramid-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          216.85,
+          287.72,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          216.85,
+          449.29,
+          412.44
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "skull",
+        "right": "skull"
+      },
+      "icons": [
+        "loot"
+      ],
+      "results": {
+        "enemy": "wolf",
+        "trap": null,
+        "encounter": "altar",
+        "loot": "sunblade"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-mountain-nest",
+      "group": "explore",
+      "name": "山巅巢穴",
+      "front": "cards/explore-mountain-nest-front.webp",
+      "back": "cards/explore-mountain-nest-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          287.72,
+          216.85,
+          429.45,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          165.83,
+          216.85,
+          307.56,
+          412.44
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "mountain",
+        "right": "forest"
+      },
+      "icons": [
+        "enemy",
+        "camp"
+      ],
+      "results": {
+        "enemy": "rat",
+        "trap": {
+          "stat": "health",
+          "amount": 2
+        },
+        "encounter": "maze",
+        "loot": "antidote"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-lakeshore",
+      "group": "explore",
+      "name": "湖岸",
+      "front": "cards/explore-lakeshore-front.webp",
+      "back": "cards/explore-lakeshore-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 2,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          216.85,
+          571.18,
+          412.44
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          216.85,
+          165.83,
+          412.44
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "water",
+        "right": "mountain"
+      },
+      "icons": [
+        "trap",
+        "encounter"
+      ],
+      "results": {
+        "enemy": "bandit",
+        "trap": {
+          "stat": "energy",
+          "amount": 1
+        },
+        "encounter": "mushrooms",
+        "loot": "dust"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-lost-spring",
+      "group": "explore",
+      "name": "失落之泉",
+      "front": "cards/explore-lost-spring-front.webp",
+      "back": "cards/explore-lost-spring-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          412.44,
+          145.98,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 3,
+        "column": 4,
+        "cropPt": [
+          449.29,
+          412.44,
+          591.02,
+          608.03
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "forest",
+        "right": "mountain"
+      },
+      "icons": [
+        "encounter",
+        "water",
+        "camp"
+      ],
+      "results": {
+        "enemy": "random",
+        "trap": {
+          "stat": "energy",
+          "amount": 2
+        },
+        "encounter": "wanderer",
+        "loot": "random"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-lovers-harbor",
+      "group": "explore",
+      "name": "情人港湾",
+      "front": "cards/explore-lovers-harbor-front.webp",
+      "back": "cards/explore-lovers-harbor-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 5,
+        "row": 3,
+        "column": 2,
+        "cropPt": [
+          145.98,
+          412.44,
+          287.72,
+          608.03
+        ]
+      },
+      "backSource": {
+        "page": 6,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          307.56,
+          412.44,
+          449.29,
+          608.03
+        ]
+      },
+      "promo": false,
+      "edges": {
+        "left": "skull",
+        "right": "water"
+      },
+      "icons": [
+        "encounter",
+        "water"
+      ],
+      "results": {
+        "enemy": "spider",
+        "trap": {
+          "stat": "health",
+          "amount": 1
+        },
+        "encounter": "altar",
+        "loot": "axe"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "explore-dead-zone",
+      "group": "explore",
+      "name": "死寂地带",
+      "front": "cards/explore-dead-zone-front.webp",
+      "back": "cards/explore-dead-zone-back.webp",
+      "width": 425,
+      "height": 587,
+      "frontSource": {
+        "page": 7,
+        "row": 4,
+        "column": 4,
+        "cropPt": [
+          429.45,
+          608.03,
+          571.18,
+          803.62
+        ]
+      },
+      "backSource": {
+        "page": 8,
+        "row": 4,
+        "column": 1,
+        "cropPt": [
+          24.09,
+          608.03,
+          165.83,
+          803.62
+        ]
+      },
+      "promo": true,
+      "edges": {
+        "left": "skull",
+        "right": "skull"
+      },
+      "icons": [
+        "trap",
+        "loot"
+      ],
+      "results": {
+        "enemy": "random",
+        "trap": {
+          "stat": "poison",
+          "amount": 2
+        },
+        "encounter": "wanderer",
+        "loot": "random"
+      },
+      "backName": "探索结果"
+    },
+    {
+      "id": "map-start",
+      "group": "map",
+      "name": "起点地图",
+      "front": "cards/map-start-front.webp",
+      "back": "cards/map-start-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 3,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          287.72,
+          199.84,
+          554.17
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          287.72,
+          591.02,
+          554.17
+        ]
+      },
+      "backName": "起点地图（困难面）",
+      "nodes": {
+        "front": [
+          {
+            "kind": "start",
+            "xy": [
+              0.5572,
+              0.1514
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.1623,
+              0.341
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.7086,
+              0.7834
+            ]
+          }
+        ],
+        "back": [
+          {
+            "kind": "start",
+            "xy": [
+              0.5581,
+              0.1514
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.1692,
+              0.341
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.1959,
+              0.7115
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.7184,
+              0.7834
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "map-central",
+      "group": "map",
+      "name": "中部地图",
+      "front": "cards/map-central-front.webp",
+      "back": "cards/map-central-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 3,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          287.72,
+          395.43,
+          554.17
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 2,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          287.72,
+          395.43,
+          554.17
+        ]
+      },
+      "backName": "中部地图（困难面）",
+      "nodes": {
+        "front": [
+          {
+            "kind": "space",
+            "xy": [
+              0.2578,
+              0.7965
+            ]
+          },
+          {
+            "kind": "camp",
+            "xy": [
+              0.3973,
+              0.4282
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.611,
+              0.1601
+            ]
+          }
+        ],
+        "back": [
+          {
+            "kind": "space",
+            "xy": [
+              0.2578,
+              0.7965
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.7417,
+              0.8379
+            ]
+          },
+          {
+            "kind": "camp",
+            "xy": [
+              0.3973,
+              0.4282
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.611,
+              0.1601
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "map-lake",
+      "group": "map",
+      "name": "湖区地图",
+      "front": "cards/map-lake-front.webp",
+      "back": "cards/map-lake-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 3,
+        "row": 2,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          287.72,
+          591.02,
+          554.17
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 2,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          287.72,
+          199.84,
+          554.17
+        ]
+      },
+      "backName": "湖区地图（困难面）",
+      "nodes": {
+        "front": [
+          {
+            "kind": "space",
+            "xy": [
+              0.3681,
+              0.1776
+            ]
+          },
+          {
+            "kind": "water",
+            "xy": [
+              0.3235,
+              0.657
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.7213,
+              0.8705
+            ]
+          }
+        ],
+        "back": [
+          {
+            "kind": "space",
+            "xy": [
+              0.3642,
+              0.1776
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.6729,
+              0.4216
+            ]
+          },
+          {
+            "kind": "water",
+            "xy": [
+              0.3226,
+              0.657
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.7204,
+              0.8705
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "map-finish",
+      "group": "map",
+      "name": "终点地图",
+      "front": "cards/map-finish-front.webp",
+      "back": "cards/map-finish-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 3,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          554.17,
+          199.84,
+          820.63
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          554.17,
+          591.02,
+          820.63
+        ]
+      },
+      "backName": "终点地图（困难面）",
+      "nodes": {
+        "front": [
+          {
+            "kind": "camp",
+            "xy": [
+              0.4948,
+              0.6616
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.6818,
+              0.3957
+            ]
+          },
+          {
+            "kind": "finish",
+            "xy": [
+              0.7442,
+              0.1059
+            ]
+          }
+        ],
+        "back": [
+          {
+            "kind": "camp",
+            "xy": [
+              0.5017,
+              0.6616
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.7748,
+              0.8359
+            ]
+          },
+          {
+            "kind": "space",
+            "xy": [
+              0.6916,
+              0.3957
+            ]
+          },
+          {
+            "kind": "finish",
+            "xy": [
+              0.751,
+              0.1059
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "track-health",
+      "group": "track",
+      "name": "生命值／毒素指示卡",
+      "front": "cards/track-health-front.webp",
+      "back": "cards/track-health-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 3,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          21.26,
+          199.84,
+          287.72
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          21.26,
+          591.02,
+          287.72
+        ]
+      },
+      "backName": "装饰插画",
+      "centers": {
+        "healthPoison": {
+          "0": [
+            0.759,
+            0.7156
+          ],
+          "1": [
+            0.759,
+            0.5957
+          ],
+          "2": [
+            0.759,
+            0.4759
+          ],
+          "3": [
+            0.759,
+            0.3539
+          ],
+          "4": [
+            0.759,
+            0.234
+          ],
+          "5": [
+            0.4978,
+            0.7156
+          ],
+          "6": [
+            0.4978,
+            0.5957
+          ],
+          "7": [
+            0.4978,
+            0.4759
+          ],
+          "8": [
+            0.4978,
+            0.3539
+          ],
+          "9": [
+            0.4978,
+            0.234
+          ],
+          "10": [
+            0.2336,
+            0.7156
+          ],
+          "11": [
+            0.2336,
+            0.5957
+          ],
+          "12": [
+            0.2336,
+            0.4759
+          ],
+          "13": [
+            0.2336,
+            0.3539
+          ],
+          "14": [
+            0.2336,
+            0.234
+          ]
+        }
+      }
+    },
+    {
+      "id": "track-energy-food",
+      "group": "track",
+      "name": "能量值／食物指示卡",
+      "front": "cards/track-energy-food-front.webp",
+      "back": "cards/track-energy-food-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 3,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          21.26,
+          395.43,
+          287.72
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 1,
+        "column": 2,
+        "cropPt": [
+          199.84,
+          21.26,
+          395.43,
+          287.72
+        ]
+      },
+      "backName": "装饰插画",
+      "centers": {
+        "energy": {
+          "0": [
+            0.4567,
+            0.9444
+          ],
+          "1": [
+            0.4567,
+            0.8594
+          ],
+          "2": [
+            0.4567,
+            0.7396
+          ],
+          "3": [
+            0.4567,
+            0.6197
+          ],
+          "4": [
+            0.4567,
+            0.4977
+          ],
+          "5": [
+            0.4567,
+            0.3778
+          ],
+          "6": [
+            0.4567,
+            0.258
+          ],
+          "7": [
+            0.4567,
+            0.1359
+          ],
+          "8": [
+            0.2696,
+            0.8594
+          ],
+          "9": [
+            0.2696,
+            0.7396
+          ],
+          "10": [
+            0.2696,
+            0.6197
+          ],
+          "11": [
+            0.2696,
+            0.4977
+          ],
+          "12": [
+            0.2696,
+            0.3778
+          ],
+          "13": [
+            0.2696,
+            0.258
+          ]
+        },
+        "food": {
+          "0": [
+            0.7535,
+            0.8485
+          ],
+          "1": [
+            0.7535,
+            0.7396
+          ],
+          "2": [
+            0.7535,
+            0.6197
+          ],
+          "3": [
+            0.7535,
+            0.4977
+          ],
+          "4": [
+            0.7535,
+            0.3778
+          ],
+          "5": [
+            0.7535,
+            0.258
+          ]
+        }
+      },
+      "unprintedValues": {
+        "energy": [
+          0
+        ],
+        "food": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "track-favor",
+      "group": "track",
+      "name": "声望指示卡",
+      "front": "cards/track-favor-front.webp",
+      "back": "cards/track-favor-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 3,
+        "row": 1,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          21.26,
+          591.02,
+          287.72
+        ]
+      },
+      "backSource": {
+        "page": 4,
+        "row": 1,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          21.26,
+          199.84,
+          287.72
+        ]
+      },
+      "backName": "装饰插画",
+      "centers": {
+        "favor": {
+          "0": [
+            0.7599,
+            0.842
+          ],
+          "1": [
+            0.7599,
+            0.7134
+          ],
+          "2": [
+            0.7599,
+            0.5936
+          ],
+          "3": [
+            0.7599,
+            0.4715
+          ],
+          "4": [
+            0.7599,
+            0.3517
+          ],
+          "5": [
+            0.7599,
+            0.2296
+          ],
+          "6": [
+            0.4987,
+            0.7134
+          ],
+          "7": [
+            0.4987,
+            0.5936
+          ],
+          "8": [
+            0.4987,
+            0.4715
+          ],
+          "9": [
+            0.4987,
+            0.3517
+          ],
+          "10": [
+            0.4987,
+            0.2296
+          ],
+          "11": [
+            0.2345,
+            0.7134
+          ],
+          "12": [
+            0.2345,
+            0.5936
+          ],
+          "13": [
+            0.2345,
+            0.4715
+          ],
+          "14": [
+            0.2345,
+            0.3517
+          ],
+          "15": [
+            0.2345,
+            0.2296
+          ]
+        }
+      },
+      "unprintedValues": {
+        "favor": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "track-time-enemy",
+      "group": "track",
+      "name": "日晷／敌人生命值指示卡",
+      "front": "cards/track-time-enemy-front.webp",
+      "back": "cards/track-time-enemy-back.webp",
+      "width": 587,
+      "height": 799,
+      "frontSource": {
+        "page": 1,
+        "row": 3,
+        "column": 3,
+        "cropPt": [
+          395.43,
+          554.17,
+          591.02,
+          820.63
+        ]
+      },
+      "backSource": {
+        "page": 2,
+        "row": 3,
+        "column": 1,
+        "cropPt": [
+          4.25,
+          554.17,
+          199.84,
+          820.63
+        ]
+      },
+      "backName": "装饰插画",
+      "centers": {
+        "day": {
+          "1": [
+            0.2285,
+            0.4088
+          ],
+          "2": [
+            0.2048,
+            0.2693
+          ],
+          "3": [
+            0.3117,
+            0.1538
+          ],
+          "4": [
+            0.4957,
+            0.1059
+          ],
+          "5": [
+            0.6798,
+            0.1538
+          ],
+          "6": [
+            0.7837,
+            0.2693
+          ],
+          "7": [
+            0.7659,
+            0.4088
+          ]
+        },
+        "enemyHealth": {
+          "1": [
+            0.7481,
+            0.886
+          ],
+          "2": [
+            0.7481,
+            0.764
+          ],
+          "3": [
+            0.7481,
+            0.6441
+          ],
+          "4": [
+            0.7481,
+            0.5243
+          ],
+          "5": [
+            0.5017,
+            0.886
+          ],
+          "6": [
+            0.5017,
+            0.764
+          ],
+          "7": [
+            0.5017,
+            0.6441
+          ],
+          "8": [
+            0.5017,
+            0.5243
+          ],
+          "9": [
+            0.2493,
+            0.886
+          ],
+          "10": [
+            0.2493,
+            0.764
+          ],
+          "11": [
+            0.2493,
+            0.6441
+          ],
+          "12": [
+            0.2493,
+            0.5243
+          ]
+        }
+      }
+    }
+  ],
+  "images": {
+    "cards/event-altar-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/event-altar-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/event-crossroads-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/event-crossroads-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/event-oak-guardian-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/event-oak-guardian-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/event-wanderer-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/event-wanderer-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-dwarf-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-dwarf-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-caveman-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-caveman-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-elf-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-elf-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-satyr-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/hero-satyr-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/gear-shortbow-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/gear-shortbow-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/gear-helmet-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/gear-helmet-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/gear-charm-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/gear-charm-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-spider-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-crawler-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-bandit-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-wolf-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-hunter-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-golem-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-bloodcap-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-lich-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/enemy-rat-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-leaf-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-heart-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-elixir-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-dust-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-axe-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-sunblade-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-path-map-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-antidote-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/loot-redemption-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-obelisk-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-obelisk-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-old-ferry-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-old-ferry-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dead-coast-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dead-coast-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-bone-rock-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-bone-rock-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dark-pool-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dark-pool-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dead-oak-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dead-oak-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dark-forest-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dark-forest-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-fear-pyramid-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-fear-pyramid-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-mountain-nest-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-mountain-nest-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-lakeshore-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-lakeshore-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-lost-spring-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-lost-spring-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-lovers-harbor-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-lovers-harbor-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dead-zone-front.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/explore-dead-zone-back.webp": {
+      "width": 425,
+      "height": 587
+    },
+    "cards/map-start-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/map-start-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/map-central-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/map-central-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/map-lake-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/map-lake-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/map-finish-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/map-finish-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "map.webp": {
+      "width": 2348,
+      "height": 799
+    },
+    "map-alt.webp": {
+      "width": 2348,
+      "height": 799
+    },
+    "cards/track-health-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/track-health-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/track-energy-food-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/track-energy-food-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/track-favor-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/track-favor-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/track-time-enemy-front.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "cards/track-time-enemy-back.webp": {
+      "width": 587,
+      "height": 799
+    },
+    "tracks.webp": {
+      "width": 1761,
+      "height": 799
+    }
+  },
+  "map": {
+    "cardOrder": [
+      "map-start",
+      "map-central",
+      "map-lake",
+      "map-finish"
+    ],
+    "front": "map.webp",
+    "back": "map-alt.webp"
+  },
+  "tracks": {
+    "cardOrder": [
+      "track-health",
+      "track-energy-food",
+      "track-favor",
+      "track-time-enemy"
+    ],
+    "threeCardFront": "tracks.webp"
+  }
+}
