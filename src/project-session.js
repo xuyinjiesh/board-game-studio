@@ -46,7 +46,7 @@ export function copyProject(session,{fromSetup=false}={}){
   const copy=migrateSession(session);
   copy.projectId=uid();copy.createdAt=Date.now();copy.updatedAt=Date.now();
   delete copy.archived;
-  if(fromSetup){copy.name=`${copy.name.slice(0,90)} · 副本`;if(copy.setupProfiles?.length>1)return {...copy,mode:'play',objects:[],awaitingOpening:true};return startOpening(copy,copy.activeSetupProfileId);}
+  if(fromSetup){copy.name=`${copy.name.slice(0,90)} · 副本`;if(hasOpeningChoice(copy))return {...copy,mode:'play',objects:[],awaitingOpening:true};return startOpening(copy,copy.activeSetupProfileId);}
   return copy;
 }
 
@@ -56,13 +56,14 @@ export function saveEditorDraft(session){
   if(draft.mode==='edit'){
     delete draft.awaitingOpening;
     const previous=draft.setup||draft.initialSetup;
+    const randomizeCards=!!previous?.randomizeCards&&gameFor(draft.gameId)?.randomizeDraftCards!==false;
     for(const o of draft.objects){
       if(o.type==='deck')o.setupKey||=uid();
-      if(o.type==='deck'&&o.setupOrder===undefined&&!previous?.randomizeCards)o.setupOrder=previous?.shuffleDecks?'shuffle':'fixed';
+      if(o.type==='deck'&&o.setupOrder===undefined&&!randomizeCards)o.setupOrder=previous?.shuffleDecks?'shuffle':'fixed';
       if(['card','deck','token','die'].includes(o.type))o.setupFace??=o.type==='die'&&previous?.rollDice?'random':'fixed';
     }
     const active=draft.setupProfiles?.find(p=>p.id===draft.activeSetupProfileId);
-    draft.setup=captureSetup(draft,{name:active?.name||draft.name,randomizeCards:previous?.randomizeCards||false});
+    draft.setup=captureSetup(draft,{name:active?.name||draft.name,randomizeCards});
     if(active)active.setup=structuredClone(draft.setup);
     delete draft.setupDraft;
   }
@@ -129,9 +130,13 @@ export function startOpening(session,profileId=session.activeSetupProfileId,rand
   return opening;
 }
 
+export function hasOpeningChoice(session){
+  return session.setupProfiles?.length>1||!!gameFor(session.gameId)?.hasOpeningChoice?.(session);
+}
+
 export function createPlaySession(source,originKey){
   const session={...migrateSession(source),projectId:uid(),originKey,playOriginKey:originKey};
-  return session.setupProfiles?.length>1?{...session,mode:'play',objects:[],awaitingOpening:true}:startOpening(session);
+  return hasOpeningChoice(session)?{...session,mode:'play',objects:[],awaitingOpening:true}:startOpening(session);
 }
 
 export function makeExhibit(session){

@@ -134,6 +134,31 @@ dialog:has(.deck-search-list){width:640px}
 .ih-expansion-tools{display:flex;gap:9px;margin:12px 0}.ih-expansion-tools button{padding:9px 14px;border:1px solid #ccd4bf;background:#eaf0e2;border-radius:6px;font-size:12px}.ih-expansion-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ih-expansion-list label{display:flex;gap:12px;align-items:center;min-width:0;padding:12px;border:1px solid #d6deca;border-radius:9px;background:#f0f3e9;cursor:pointer}.ih-expansion-list label:has(input:checked){background:#e0ebd4;border-color:#7e986a}.ih-expansion-list input{width:17px;height:17px;flex-shrink:0}.ih-expansion-list img{width:42px;height:58px;object-fit:cover;border-radius:3px;flex-shrink:0}.ih-expansion-list strong{font-size:13px;font-weight:500;display:block}.ih-expansion-list small{font-size:11px;line-height:1.7;color:#75876a;display:block;margin-top:4px}.ih-expansion-selects{display:flex;gap:16px;margin:22px 0}.ih-expansion-selects label{flex:1;min-width:0;font-size:12px;display:flex;flex-direction:column;gap:9px}.ih-expansion-selects select{width:100%;padding:10px;border:1px solid #c9d5bd;border-radius:6px;background:#f7f9f0;color:#435b37}.ih-expansion-list~.subtle-note{font-size:11px;line-height:1.9}
 @media(max-width:600px){.ih-expansion-list{grid-template-columns:1fr}.ih-expansion-selects{flex-direction:column}.ih-expansion-list label{padding:9px}.ih-expansion-list img{width:36px;height:50px}}
 
+.sp-expansion-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}
+.sp-expansion-list label{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border:1px solid #d6deca;border-radius:8px;background:#f0f3e9;cursor:pointer}
+.sp-expansion-list label:has(input:checked){border-color:#7e986a;background:#e0ebd4}
+.sp-expansion-list input{flex:none;width:16px;height:16px;accent-color:#567247}
+.sp-expansion-list img{flex:none;width:52px;aspect-ratio:800/575;object-fit:contain;border-radius:3px}
+.sp-expansion-list strong,.sp-expansion-list small{display:block}.sp-expansion-list strong{font-size:13px}.sp-expansion-list small{margin-top:3px;font-size:11px;line-height:1.5;color:#4d6047}
+.sp-opening:not(:has(input[value="roadwork"]:checked)) .sp-roadwork-count{display:none}
+@media(max-width:600px){.sp-expansion-list{grid-template-columns:1fr}}
+
+#app .board:has(>.sp-score-paper)>.board-image{transform:none;box-shadow:2px 4px 6px #15261c80}
+.sp-score-paper{position:absolute;inset:0;container-type:inline-size;display:flex;flex-direction:column;padding:5% 7%;color:#304235;font-variant-numeric:tabular-nums}
+.sp-score-paper header{display:flex;align-items:baseline;justify-content:space-between;gap:4%;padding-bottom:2%;border-bottom:2px solid #929b75}
+.sp-score-paper header span{font-size:4.6cqw;font-weight:700;letter-spacing:.08em;color:#566449}
+.sp-score-paper header strong{font-size:10cqw;white-space:nowrap}
+.sp-score-paper dl{display:grid;grid-template-rows:repeat(10,minmax(0,1fr)) minmax(0,1.3fr);flex:1;min-height:0;margin:3% 0}
+.sp-score-row{display:flex;align-items:center;justify-content:space-between;gap:6%;padding:0 4%;border-bottom:1px solid #d9ceb0;font-size:6.7cqw}
+.sp-score-row dt,.sp-score-row dd{margin:0}.sp-score-row dd{font-weight:650}
+.sp-score-target{background:#efe4c5}.sp-score-total{background:#dce5cd;font-size:8.5cqw;font-weight:700}
+.sp-score-paper p{margin:0 0 3%;font-size:5.5cqw;color:#6c573d}
+.sp-score-paper button{width:100%;border:1px solid #6f8462;border-radius:4px;padding:3% 5%;background:#3d5945;color:#fff8e5;font-size:6.9cqw;letter-spacing:.04em}
+.sp-score-paper button:hover{background:#2e4736}
+.sp-score-form>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:16px 0}
+.sp-score-form label{display:grid;gap:5px;font-size:13px}
+.sp-score-form input{width:100%;min-width:0;padding:8px 9px;border:1px solid #cbd2bf;border-radius:5px;background:#fbfaf3;color:#304235;font:inherit;font-size:16px}
+
 #app .table-object[data-game-role^="dlc-"] .deck-caption{display:block!important;color:#e0d4bd;font-size:14px;letter-spacing:1px;text-shadow:0 1px 3px #000;top:calc(100% + 28px)}
 
 #app .table-object[data-game-role^="dlc-"] .pile-label{display:block!important;position:absolute;top:calc(100% + 28px);left:50%;width:210px;max-width:none;transform:translateX(-50%);padding:0;border:0;background:none;text-align:center;color:#e0d4bd;font-size:16px;line-height:1.4;text-shadow:0 1px 3px #000;pointer-events:none}

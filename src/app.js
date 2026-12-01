@@ -7,7 +7,7 @@ import {canResize,resizeObjects,matchObjectSize} from './sizing.js';
 import {sharedDice,sharedTokens,sharedDieImage,sharedToken} from './shared-assets.js';
 import {SHORTCUT_STORAGE,shortcutDefinitions,defaultShortcuts,eventShortcut,bindingError,loadShortcuts,shortcutAction,deckShortcutAction} from './shortcuts.js';
 import {deckEntries,replaceDeckEntries,flipTopCard,shuffleDeck,setDeckFace,createFixedPile,canMoveObject,adjustTokenValue,adjustDieValue,rotateHeldObject,createSession,applySetup,createDealSlot,validateDeals,assetFor,baseObject,uid,nextZ,rollDieValue,dimensions,objectsInRect,pointOnObject,drawDestination,drawFromDeck,drawDeckCard,moveDeckContents,takeDeckCard,mergeCards,shuffled,COLORS,COLOR_NAMES} from './model.js';
-import {gameFor,migrateSession,makeExhibit,saveEditorDraft,openEditor,addSetupProfile,switchSetupProfile,updateSetupProfile,removeSetupProfile,startOpening} from './project-session.js';
+import {gameFor,migrateSession,makeExhibit,saveEditorDraft,openEditor,addSetupProfile,switchSetupProfile,updateSetupProfile,removeSetupProfile,startOpening,hasOpeningChoice} from './project-session.js';
 import {projectStore} from './project-store.js';
 import {notify} from './notify.js';
 import {sound,objectSound,setAudioEnabled,unlockAudio,stopSound} from './audio.js';
@@ -63,10 +63,10 @@ function commonTokenTemplates(){return [...sharedTokens,{kind:'disc',name:'圆�
 function tokenTemplates(){return [...commonTokenTemplates(),...(game()?.tokens||[])];}
 export async function activateSession(session,{newExample=false,chooseProfile=false}={}){
   closeDeckMenu();cancelDrawTarget();state=migrateSession(session);workspaceLoaded=true;savedFingerprint='';selected.clear();rolling.clear();history=[];future=[];historyCodec.clear();tab=gameTab='cards';activeDrawer=state.mode==='edit'?'assets':null;
-  if(state.mode==='play'&&(state.awaitingOpening||(newExample||chooseProfile)&&state.setupProfiles?.length>1)){state.awaitingOpening=true;state.objects=[];}
+  if(state.mode==='play'&&(state.awaitingOpening||(newExample||chooseProfile)&&hasOpeningChoice(state))){state.awaitingOpening=true;state.objects=[];}
   $('#modal').close();$('#plaza').hidden=true;$('#app').hidden=false;
   setAudioEnabled(state.settings.sound);render({fitView:true});await saveNow();
-  if(state.awaitingOpening||(newExample||chooseProfile)&&state.setupProfiles?.length>1)chooseOpening();else if(newExample&&game()?.startView)gameAction(game().startView,'');
+  if(state.awaitingOpening)chooseOpening();else if(newExample&&game()?.startView)gameAction(game().startView,'');
 }
 
 function mutate(fn,{audio=null,fitView=false}={}){checkpoint();fn();setAudioEnabled(state.settings.sound);render({fitView});save();if(typeof audio==='function')audio();else if(audio)play(audio);}
@@ -179,7 +179,15 @@ function renderDrawers(){
   const panel=$('#object-drawer'),open=state.mode==='edit'&&!!primary()&&activeDrawer!=='settings';panel.classList.toggle('open',open);panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));
 }
 function setDrawer(name){if(name&&innerWidth<900){selected.clear();renderSelection();renderInspector();}const previous=activeDrawer;activeDrawer=state.mode==='edit'?name:null;renderDrawers();if(previous&&!activeDrawer&&state.mode==='edit')$(`[data-drawer="${previous}"]`)?.focus({preventScroll:true});}
-function setMode(mode){closeDeckMenu();cancelDrawTarget();if(mode===state.mode)return;if(mode==='edit'&&state.playOriginKey){plaza.edit(state).catch(error=>notify(error.message));return;}if(mode==='play'&&state.setupProfiles?.length>1){chooseOpening();return;}let next;try{next=mode==='play'?startOpening(state):openEditor(state);}catch(error){notify(error.message);return;}checkpoint();state=next;selected.clear();activeDrawer=mode==='edit'?'assets':null;$('#mode-toggle').classList.remove('revealed');render({fitView:true});save();}
+function keepOpeningView(profileId=state.activeSetupProfileId){return state.mode==='edit'&&!!game()?.keepDraftView&&profileId===state.activeSetupProfileId;}
+function setMode(mode){
+  closeDeckMenu();cancelDrawTarget();if(mode===state.mode)return;
+  if(mode==='edit'&&state.playOriginKey){plaza.edit(state).catch(error=>notify(error.message));return;}
+  if(mode==='play'&&hasOpeningChoice(state)){chooseOpening();return;}
+  const fitView=mode!=='play'||!keepOpeningView();
+  let next;try{next=mode==='play'?startOpening(state):openEditor(state);}catch(error){notify(error.message);return;}
+  checkpoint();state=next;selected.clear();activeDrawer=mode==='edit'?'assets':null;$('#mode-toggle').classList.remove('revealed');render({fitView});save();
+}
 function revealEditor(){clearTimeout(modeRevealTimer);for(const el of [$('#mode-toggle'),$('#play-plaza')])el.classList.add('revealed');modeRevealTimer=setTimeout(()=>{for(const el of [$('#mode-toggle'),$('#play-plaza')])el.classList.remove('revealed');},3500);}
 function renderSelection(){
   for(const [id,node]of objectNodes){node.classList.toggle('selected',selected.has(id));node.classList.toggle('pile-selected',selected.has(id)&&currentDeckScope()==='pile');if(node.classList.contains('in-hand'))node.setAttribute('aria-pressed',String(selected.has(id)));}
@@ -261,6 +269,7 @@ function editProfile(id){
 }
 function chooseOpening(){
   openingDraft=null;
+  if(game()?.openingFormHTML&&game().hasOpeningChoice?.(state)){openModal(game().openingFormHTML(state),true);$('#modal').dataset.kind='expansion-choice';return;}
   if(game()?.expansionChoiceHTML){openModal(game().expansionChoiceHTML(saveEditorDraft(state)),true);$('#modal').dataset.kind='expansion-choice';syncExpansionChoices();return;}
   openModal(`<h2>${escape(game()?.openingTitle||'选择角色开局')}</h2><p class="modal-lead">${escape(game()?.openingDescription||'加载所选方案，再独立洗牌、发初始牌。当前进度可撤销恢复。')}</p>${openingChoicesHTML(saveEditorDraft(state))}`,state.gameId==='iron-helm');
   $('#modal').dataset.kind='opening-choice';
@@ -275,7 +284,11 @@ function syncExpansionChoices(){
 }
 
 function beginOpening(id){
-  try{const next=startOpening(openingDraft||state,id);openingDraft=null;$('#modal').close();activeDrawer=null;mutate(()=>{state=next;selected.clear();},{audio:'shuffle',fitView:true});}catch(error){notify(error.message);}
+  try{
+    const fitView=!keepOpeningView(id),next=startOpening(openingDraft||state,id);
+    openingDraft=null;$('#modal').close();activeDrawer=null;
+    mutate(()=>{state=next;selected.clear();},{audio:'shuffle',fitView});
+  }catch(error){notify(error.message);}
 }
 function updateOpening(input){
   const key=input.dataset.opening,items=selection().filter(o=>key==='setupOrder'?o.type==='deck':key==='value'?o.type==='token':key==='faceUp'?['card','deck','token'].includes(o.type):['card','deck','token','die'].includes(o.type));
@@ -302,14 +315,27 @@ function settingsHTML(){return `<div class="project-fields"><h3>项目资料</h3
 function transformScene(){scene.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;$('#zoom-label').textContent=`${Math.round(zoom*100)}%`;renderDeckDrawTools();updateBoardImages();syncFloatingHandCard();}
 function fitObjects(items){
   const r=viewport.getBoundingClientRect();if(!r.width||!r.height)return;
-  const insets=game()?.viewInsets?.(r,state)||{},width=r.width-(insets.left||0)-(insets.right||0);
+  const insets=game()?.viewInsets?.(r,state)||{},insetLeft=insets.left||0,width=r.width-insetLeft-(insets.right||0);
   const height=r.height-(handView.hidden?0:handView.offsetHeight+30)-(insets.top||0)-(insets.bottom||0);
   if(state.mode==='play')items=items.filter(o=>!o.handId);
   if(!items.length){zoom=1;pan={x:r.width/2-720,y:height/2-500};transformScene();return;}
   const bounds=items.map(o=>{const {w,h}=dimensions(state,o),a=o.rotation*Math.PI/180,hw=(Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*h)/2,hh=(Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*h)/2;return {left:o.x-hw,right:o.x+hw,top:o.y-hh,bottom:o.y+hh};});
-  const left=Math.min(...bounds.map(b=>b.left)),right=Math.max(...bounds.map(b=>b.right)),top=Math.min(...bounds.map(b=>b.top)),bottom=Math.max(...bounds.map(b=>b.bottom));
-  zoom=Math.max(.2,Math.min(1.2,(width-(insets.horizontalPadding??100))/(right-left),(height-(handView.hidden?140:100))/(bottom-top)));
-  pan={x:(insets.left||0)+width/2-(left+right)/2*zoom,y:(insets.top||0)+height/2-(top+bottom)/2*zoom};transformScene();
+  // Fit the playable area, not the accessory's saved horizontal position.
+  const dock=items.length>1&&game()?.rightDock?.(state,items);
+  const horizontal=dock?bounds.filter((_,i)=>items[i]!==dock.reference):bounds;
+  const left=Math.min(...horizontal.map(b=>b.left)),right=Math.max(...horizontal.map(b=>b.right)),top=Math.min(...bounds.map(b=>b.top)),bottom=Math.max(...bounds.map(b=>b.bottom));
+  const dockWidth=dock?dimensions(state,dock.reference).w:0,edge=Math.min(18,width*.03),gap=Math.min(44,width*.052);
+  const padding=dock?2*edge+gap:(insets.horizontalPadding??100);
+  zoom=Math.max(.2,Math.min(1.2,(width-padding)/(right-left+dockWidth),(height-(handView.hidden?140:100))/(bottom-top)));
+  const centeredX=width/2-(left+right)/2*zoom;
+  const dockLeft=width-edge-dockWidth*zoom;
+  const viewX=dock?Math.min(centeredX,dockLeft-gap-right*zoom):centeredX;
+  pan={x:insetLeft+viewX,y:(insets.top||0)+height/2-(top+bottom)/2*zoom};
+  if(dock){
+    const x=dock.position((dockLeft-viewX)/zoom+dockWidth/2);
+    objectNodes.get(dock.id)?.style.setProperty('--x',`${x}px`);
+  }
+  transformScene();
 }
 function fitTable(items){const bounds=game()?.tableBounds;fitObjects(bounds?[...items,{...bounds,rotation:0}]:items);}
 function fit(){fitTable(state.objects);}
@@ -510,7 +536,7 @@ function inspect(){
   else notify('在右侧面板中调整物件属性');
 }
 function exportSession(){const blob=new Blob([JSON.stringify(saveEditorDraft(state),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`桌游工坊-${state.name.replace(/[\\/:*?"<>|]/g,'-')}-${new Date().toISOString().slice(0,10)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('桌面已导出，包含自定义图片和所有物件');}
-function confirmNew(){if(state.setupProfiles?.length>1){chooseOpening();return;}const setup=state.setup||state.initialSetup;openModal(`<span class="section-eyebrow">A FRESH START</span><h2>从初始设置开始。</h2><p class="modal-lead">使用「${escape(setup.name)}」布置 ${setup.objects.length} 个物件。当前布局将被替换，你仍可用撤销恢复。${setup.objects.length?'':'你也可以先在编辑模式摆放并保存草稿。'}</p><button class="primary-button" data-action="confirm-new">开始新一局 ↗</button><button class="full-width quiet" data-action="download-session">下载当前进度备份</button>`);}
+function confirmNew(){if(hasOpeningChoice(state)){chooseOpening();return;}const setup=state.setup||state.initialSetup;openModal(`<span class="section-eyebrow">A FRESH START</span><h2>从初始设置开始。</h2><p class="modal-lead">使用「${escape(setup.name)}」布置 ${setup.objects.length} 个物件。当前布局将被替换，你仍可用撤销恢复。${setup.objects.length?'':'你也可以先在编辑模式摆放并保存草稿。'}</p><button class="primary-button" data-action="confirm-new">开始新一局 ↗</button><button class="full-width quiet" data-action="download-session">下载当前进度备份</button>`);}
 
 function properties(){if(!primary())return;if(state.mode==='edit'){setDrawer(null);return;}openModal($('#inspector-content').innerHTML);$('#modal').dataset.kind='properties';}
 const actions={flip,rotate,draw,shuffle,stack,spread,roll,undo,redo:()=>undo(true),delete:remove,duplicate,rules,help,inspect,export:exportSession,'new-game':confirmNew,'confirm-new':()=>{mutate(()=>{state=startOpening(state);selected.clear();},{audio:'shuffle',fitView:true});$('#modal').close();},'close-modal':()=>$('#modal').close(),'inspect-flip':()=>{flip();inspect();},'rotate-left':()=>rotate(-15),'rotate-small':()=>rotate(15),'bring-front':()=>mutate(()=>selection().filter(isMovable).forEach((o,i)=>o.z=nextZ(state)+i)),'lock':()=>{const items=selection();if(items.length)mutate(()=>{const lock=!items.every(o=>o.locked);items.forEach(o=>o.locked=lock);});},'sound':()=>{mutate(()=>state.settings.sound=!state.settings.sound);if(state.settings.sound)play('drop');notify(state.settings.sound?'音效已开启':'音效已关闭');},'grid':()=>mutate(()=>state.settings.grid=!state.settings.grid),'zoom-in':()=>zoomAt(1.15),'zoom-out':()=>zoomAt(1/1.15),'fit':fit,'reset-view':resetView,'import-assets':()=>{importPurpose='new';$('#asset-input').click();},'import-board':()=>{importPurpose='board';$('#asset-input').click();},'change-back':()=>{importPurpose='back';$('#asset-input').click();},'import-session':()=>$('#session-input').click(),'confirm-import':()=>finishImport()};
@@ -603,8 +629,17 @@ document.addEventListener('click',e=>{
   else if(b.dataset.dieValue)setDiceValue(Number(b.dataset.dieValue));
 });
 document.addEventListener('submit',e=>{
-  const form=e.target;if(!form.dataset.gameSubmit)return;e.preventDefault();
-  try{gameAction(form.dataset.gameSubmit,`${form.dataset.gameValue||''}|${new FormData(form).get('value')??''}`);}catch(error){gameError(error);}
+  const form=e.target;
+  if(form.hasAttribute('data-configure-opening')){
+    e.preventDefault();
+    if(game()?.hasOpeningChoice?.(state)&&game()?.configureOpening){
+      try{openingDraft=game().configureOpening(state,new FormData(form));beginOpening();}catch(error){notify(error.message);}
+    }
+    return;
+  }
+  if(!form.dataset.gameSubmit)return;e.preventDefault();
+  const value=new FormData(form).getAll('value').join('|');
+  try{gameAction(form.dataset.gameSubmit,`${form.dataset.gameValue||''}|${value}`);}catch(error){gameError(error);}
 });
 document.addEventListener('change',e=>{
   if(e.target.dataset.gameInput){try{gameAction(e.target.dataset.gameInput,`${e.target.dataset.gameValue||''}|${e.target.value}`);}catch(error){gameError(error);}return;}
