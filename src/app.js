@@ -501,7 +501,14 @@ function storeShortcuts(next){
   catch{$('#shortcut-feedback').textContent='保存失败，请检查浏览器存储空间后重试';return false;}
 }
 
-function inspect(){const o=primary();if(!o)return;if(o.type==='card'||o.type==='deck'&&o.cards.length)openModal(`<span class="section-eyebrow">${escape(objectName(o))}</span><h2>${o.faceUp?'卡牌正面':'卡牌背面'}</h2><div class="large-card" style="aspect-ratio:${dimensions(state,o).w}/${dimensions(state,o).h}">${cardFace(texture(o.type==='deck'?o.cards.at(-1):o.assetId,o.faceUp),!o.faceUp)}</div><button class="primary-button" data-action="inspect-flip">⤾ 查看另一面</button>${state.mode==='edit'?'<button class="full-width quiet" data-action="properties">编辑卡牌属性 ↗</button>':''}`);else if(o.type==='board')openModal(`<h2>${escape(objectName(o))}</h2><img class="large-board" src="${escape(texture(o.assetId))}" alt="版图">`,true);else notify('在右侧面板中调整物件属性');}
+function inspect(){
+  const o=primary();if(!o)return;
+  if(o.type==='card'||o.type==='deck'&&o.cards.length){
+    const {w,h}=dimensions(state,o);
+    openModal(`<span class="section-eyebrow">${escape(objectName(o))}</span><h2>${o.faceUp?'卡牌正面':'卡牌背面'}</h2><div class="large-card" style="--card-ratio:${w/h}">${cardFace(texture(o.type==='deck'?o.cards.at(-1):o.assetId,o.faceUp),!o.faceUp)}</div><button class="primary-button" data-action="inspect-flip">⤾ 查看另一面</button>${state.mode==='edit'?'<button class="full-width quiet" data-action="properties">编辑卡牌属性 ↗</button>':''}`,w>h);
+  }else if(o.type==='board')openModal(`<h2>${escape(objectName(o))}</h2><img class="large-board" src="${escape(texture(o.assetId))}" alt="版图">`,true);
+  else notify('在右侧面板中调整物件属性');
+}
 function exportSession(){const blob=new Blob([JSON.stringify(saveEditorDraft(state),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`桌游工坊-${state.name.replace(/[\\/:*?"<>|]/g,'-')}-${new Date().toISOString().slice(0,10)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('桌面已导出，包含自定义图片和所有物件');}
 function confirmNew(){if(state.setupProfiles?.length>1){chooseOpening();return;}const setup=state.setup||state.initialSetup;openModal(`<span class="section-eyebrow">A FRESH START</span><h2>从初始设置开始。</h2><p class="modal-lead">使用「${escape(setup.name)}」布置 ${setup.objects.length} 个物件。当前布局将被替换，你仍可用撤销恢复。${setup.objects.length?'':'你也可以先在编辑模式摆放并保存草稿。'}</p><button class="primary-button" data-action="confirm-new">开始新一局 ↗</button><button class="full-width quiet" data-action="download-session">下载当前进度备份</button>`);}
 

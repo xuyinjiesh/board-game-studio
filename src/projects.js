@@ -11,6 +11,7 @@ import {friday} from './games/friday.js';
 import {tinHelm} from './games/tin-helm.js';
 import {pocketPokemon} from './games/pocket-pokemon.js';
 import {registerGame} from './game-registry.js';
-export const examples=[grove,ironHelm,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,pocketPokemon];
+import {sprawlopolis} from './games/sprawlopolis.js';
+export const examples=[grove,sprawlopolis,ironHelm,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,pocketPokemon];
 for(const game of examples)registerGame(game,game===grove?builtinAssets:undefined);
 export * from './project-session.js';

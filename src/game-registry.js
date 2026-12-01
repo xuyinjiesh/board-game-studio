@@ -9,7 +9,8 @@ const loaders={
   'for-northwood':()=>import('./games/for-northwood.js').then(module=>({game:module.northwood})),
   '52-realms':()=>import('./games/52-realms.js').then(module=>({game:module.realms})),
   'mini-rogue':()=>import('./games/mini-rogue.js').then(module=>({game:module.miniRogue})),
-  clever:()=>import('./games/clever.js').then(module=>({game:module.clever}))
+  clever:()=>import('./games/clever.js').then(module=>({game:module.clever})),
+  sprawlopolis:()=>import('./games/sprawlopolis.js').then(module=>({game:module.sprawlopolis}))
 };
 export const gameFor=id=>games.get(id);
 export const legacyAssetsFor=id=>legacyAssets.get(id)||[];
