@@ -3,6 +3,7 @@ const loaders={
   'pocket-pokemon':()=>import('./games/pocket-pokemon.js').then(module=>({game:module.pocketPokemon})),
   'tin-helm':()=>import('./games/tin-helm.js').then(module=>({game:module.tinHelm})),
   'tin-realm':()=>import('./games/tin-realm.js').then(module=>({game:module.tinRealm})),
+  'mouse-patrol':()=>import('./games/mouse-patrol.js').then(module=>({game:module.mousePatrol})),
   friday:()=>import('./games/friday.js').then(module=>({game:module.friday})),
   grove:()=>import('./games/grove.js').then(module=>({game:module.grove,assets:module.builtinAssets})),
   'iron-helm':()=>import('./games/iron-helm.js').then(module=>({game:module.ironHelm})),

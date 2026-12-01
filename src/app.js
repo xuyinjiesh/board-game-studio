@@ -32,6 +32,7 @@ function beginDeckMenuPress(pending,deck){
 }
 let activeDrawer=state.mode==='edit'?'assets':null,modeRevealTimer;
 const scene=$('#scene'),viewport=$('#viewport'),objects=$('#objects');
+const gameSurface=document.createElement('div');gameSurface.id='game-surface';gameSurface.hidden=true;viewport.append(gameSurface);
 const objectNodes=new Map();
 const edgeGuides=document.createElement('div');edgeGuides.id='card-edge-guides';edgeGuides.hidden=true;scene.append(edgeGuides);
 const handView=document.createElement('section');handView.id='hand-zone';handView.hidden=true;
@@ -69,7 +70,7 @@ export async function activateSession(session,{newExample=false,chooseProfile=fa
   if(state.awaitingOpening)chooseOpening();else if(newExample&&game()?.startView)gameAction(game().startView,'');
 }
 
-function mutate(fn,{audio=null,fitView=false}={}){checkpoint();fn();setAudioEnabled(state.settings.sound);render({fitView});save();if(typeof audio==='function')audio();else if(audio)play(audio);}
+function mutate(fn,{audio=null,fitView=false,undoable=true}={}){if(undoable)checkpoint();fn();setAudioEnabled(state.settings.sound);render({fitView});save();if(typeof audio==='function')audio();else if(audio)play(audio);}
 function selection(){return state.objects.filter(o=>selected.has(o.id));}
 function primary(){return selection().at(-1);}
 function select(o,add=false){const prior=primary()?.id;if(!add)selected.clear();if(o){if(add&&selected.has(o.id))selected.delete(o.id);else selected.add(o.id);}renderSelection();renderInspector();renderDrawTarget();if(primary()?.id!==prior)$('#inspector-content').scrollTop=0;renderDrawers();}
@@ -147,6 +148,9 @@ function render({fitView=false}={}){
   renderShortcutHints();
   syncObjects();renderSelection();renderInspector(false);renderLibrary();renderDrawTarget();
   const controls=$('#game-controls');controls.hidden=!game()?.toolbar;updateRegion(controls,game()?.toolbar?.(state)||'');
+  const surface=state.mode==='play'&&!state.awaitingOpening?game()?.playSurface?.(state)||'':'';
+  gameSurface.hidden=!surface;viewport.classList.toggle('guided-table',!!surface);$('#app').classList.toggle('guided-play',!!surface);
+  scene.inert=!!surface;updateRegion(gameSurface,assetHTML(surface));
   if($('#modal').open&&$('#modal').dataset.kind==='game')renderGameDialog();
   if($('#modal').open&&$('#modal').dataset.kind==='deck-search')renderDeckSearch();
   updateRegion($('#table-settings-content'),settingsHTML());
@@ -162,7 +166,8 @@ function render({fitView=false}={}){
   scene.classList.toggle('blank-table',!game()?.zones?.length);
   scene.dataset.game=state.gameId;
   updateRegion($('#game-zones'),(game()?.zones||[]).map(z=>`<div class="zone ${escape(z.className)}" ${z.box?`style="left:${z.box[0]}px;top:${z.box[1]}px;width:${z.box[2]}px;height:${z.box[3]}px"`:''}><span>${escape(z.label)}</span><small>${escape(z.subtitle)}</small></div>`).join(''));
-  $('[data-action="undo"]').disabled=!history.length;$('[data-action="redo"]').disabled=!future.length;
+  $$('[data-action="undo"]').forEach(button=>button.disabled=!history.length);
+  $$('[data-action="redo"]').forEach(button=>button.disabled=!future.length);
   if(fitView)fit();else updateBoardImages();
 }
 function updateBoardImages(){
@@ -285,9 +290,9 @@ function syncExpansionChoices(){
 
 function beginOpening(id){
   try{
-    const fitView=!keepOpeningView(id),next=startOpening(openingDraft||state,id);
+    const fitView=!keepOpeningView(id),undoable=!state.awaitingOpening,next=startOpening(openingDraft||state,id);
     openingDraft=null;$('#modal').close();activeDrawer=null;
-    mutate(()=>{state=next;selected.clear();},{audio:'shuffle',fitView});
+    mutate(()=>{state=next;selected.clear();},{audio:'shuffle',fitView,undoable});
   }catch(error){notify(error.message);}
 }
 function updateOpening(input){
@@ -487,7 +492,7 @@ function gameAction(action,value){
     $('#modal').dataset.kind='game';$('#modal').dataset.gameView=action;return;
   }
   const dialog=game()?.dialog?.(state,action,value);
-  if(dialog){openModal(dialog);return;}
+  if(dialog){openModal(dialog);$('#modal').dataset.kind='game-action';return;}
   if(!game()?.act)return;
   // Apply to an isolated draft: a rejected action must leave the table and undo intact.
   const draft=structuredClone(state);
@@ -499,7 +504,7 @@ function gameAction(action,value){
 }
 function gameError(error){
   notify(error.message);
-  if($('#modal').open&&$('#modal').dataset.kind==='game'){
+  if($('#modal').open&&['game','game-action','expansion-choice'].includes($('#modal').dataset.kind)){
     $('#game-error')?.remove();
     const note=document.createElement('p');note.id='game-error';note.className='ih-alert';note.setAttribute('role','alert');note.textContent=error.message;
     $('#modal-content').prepend(note);$('#modal').scrollTop=0;
@@ -633,7 +638,7 @@ document.addEventListener('submit',e=>{
   if(form.hasAttribute('data-configure-opening')){
     e.preventDefault();
     if(game()?.hasOpeningChoice?.(state)&&game()?.configureOpening){
-      try{openingDraft=game().configureOpening(state,new FormData(form));beginOpening();}catch(error){notify(error.message);}
+      try{openingDraft=game().configureOpening(state,new FormData(form));beginOpening();}catch(error){gameError(error);}
     }
     return;
   }
@@ -702,6 +707,7 @@ document.addEventListener('focusout',e=>{
 });
 
 viewport.addEventListener('pointerdown',e=>{
+  if(!gameSurface.hidden)return;
   if(movingDeckContents&&e.button===0&&!e.target.closest('button,.view-tools,#game-controls')){
     e.preventDefault();
     const source=state.objects.find(o=>o.id===movingDeckContents),node=e.target.closest('.table-object'),hit=node&&state.objects.find(o=>o.id===node.dataset.id);
@@ -854,6 +860,7 @@ function endDrag(e,cancelled=false){
 viewport.addEventListener('pointerup',e=>endDrag(e));viewport.addEventListener('pointercancel',e=>endDrag(e,true));
 viewport.addEventListener('dblclick',e=>{if(spaceDown||e.button!==0||e.target.closest('button:not(.table-object)'))return;const node=e.target.closest('.table-object')||document.elementFromPoint(e.clientX,e.clientY)?.closest('.table-object');if(!node)return;const o=state.objects.find(x=>x.id===node.dataset.id);if(!o)return;if(o.type==='deck'&&deckMenuId===o.id)return;select(o);if(o.type==='deck'){if(currentDeckScope()==='top'&&!o.locked&&o.cards.length)mutate(()=>flipTopCard(o),{audio:'flip'});}else if(o.type==='die'||game()?.canRoll?.(state,o))roll();else if(['card','token'].includes(o.type))flip();});
 viewport.addEventListener('wheel',e=>{
+  if(!gameSurface.hidden)return;
   e.preventDefault();
   if(e.target.closest('#game-controls,.view-tools'))return;
   const node=e.target.closest('.table-object'),holding=drag?.kind==='object',heldId=holding?drag.heldId:null;
@@ -906,7 +913,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'&&drag){e.preventDefault();endDrag({pointerId:drag.pointerId},true);return;}
   if(e.key==='Alt'&&drag){e.preventDefault();updateCardSnapPreview(true);return;}
-  if(e.code==='Space'&&!e.target.closest('input,textarea,select,[contenteditable="true"]')&&!$('#modal').open&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();spaceDown=true;viewport.classList.add('space-pan');return;}
+  if(e.code==='Space'&&gameSurface.hidden&&!e.target.closest('input,textarea,select,[contenteditable="true"]')&&!$('#modal').open&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();spaceDown=true;viewport.classList.add('space-pan');return;}
   if(drag)return;
   if(e.key==='Escape'&&!$('#modal').open){if(deckMenuId){closeDeckMenu();return;}if(activeDrawer){setDrawer(null);return;}select(null);if(state.mode==='play')revealEditor();return;}
   if(typing||$('#modal').open)return;

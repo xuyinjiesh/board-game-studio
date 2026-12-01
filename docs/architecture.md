@@ -30,6 +30,8 @@
 
 在 `src/games/` 新增游戏模块，在 `src/game-registry.js` 配置动态加载入口，并加入 `src/projects.js` 的 `examples` 列表。模块可提供 `create()` 工厂、标题与介绍、骰子/标记模板、规则数据，以及可选的 `onDrop()` / `score()`。游戏工厂返回通用 session，将全部图片资产与 `initialSetup` 写入项目。没有注册模块的自建项目使用通用行为；导入文件中的文本不会作为代码执行。
 
+规则模式可提供 `playSurface(session)` 取代游玩时的自由桌面，继续通过 `dialog()`、`act()` 接入共用弹窗、撤销和保存。《女王的老鼠巡逻队》将规则状态与可编辑的工坊组件分开；自定义开局仍在普通桌面游玩。
+
 修改内置游戏的标题、简介、首批卡牌、版图或 `coverAssetIds` 后，运行 `python scripts/generate-previews.py`（需要 Pillow）更新 `src/example-catalog.js`、`src/board-previews.js` 和 `public/assets/previews/`。生成文件随代码提交，静态构建无需安装 Python。目录一致性、资源体积与模块依赖由测试检查。
 
 模块也可提供 `afterOpening(session, setup, random)`，在 `startOpening()` 完成通用洗牌、发牌后补充游戏专用布置。《为了北境森林》用它打散完整局的八位领主：先从每个花色独立抽取一位盟友与两位领主，再将领主随机分配到领地。设置为固定牌序的角色来源牌堆保留编辑时的领主分配。

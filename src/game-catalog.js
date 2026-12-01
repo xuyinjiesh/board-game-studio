@@ -7,6 +7,7 @@ export const gameCatalog={
   'tin-realm':{name:'锡王国',tags:['地图探索','骰子战斗','资源管理'],ratings:[],note:'单人自由沙盘；各段地图可分别翻面，规则由玩家手动结算。'},
   friday:{name:'星期五',tags:['牌库构筑','风险抉择','资源管理'],ratings:[bgg(43570,'星期五',2.16)],note:'2026-11-06 核对；四档难度均基于同一基础规则。'},
   sprawlopolis:{name:'无限都市',tags:['空间拼放','城市建设','可变目标'],ratings:[],note:'单人模式，六种可选扩展。'},
+  'mouse-patrol':{name:'女王的老鼠巡逻队',tags:['空间拼放','资源管理','逻辑解谜'],ratings:[{...bgg(271270,'12 Patrols',1.64),url:'https://www.meeple.it/giochi-da-tavolo/12-patrols.htm',indirect:true}],note:'2026-12-02 核对；森林换皮版借用原作的复杂度，不代表通关难度。'},
   grove:{name:'果丛',tags:['空间拼放','图案构建'],ratings:[{...bgg(329873,'果丛',1.31),url:'https://boardgameoftheyear.org/game/329873?summary=alltime',indirect:true}]},
   'iron-helm':{name:'铁盔',tags:['地牢探险','风险抉择','资源管理'],ratings:[bgg(273264,'铁盔',2.05)]},
   'pocket-paladin':{name:'口袋骑士',tags:['地图探索','角色成长','资源规划'],ratings:[bgg(444915,'口袋骑士',4.00)],note:'社区评价较少，分数仅供参考。'},
