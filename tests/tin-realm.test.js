@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {access,readFile} from 'node:fs/promises';
 import {adjustTokenValue,baseObject,canMoveObject,captureSetup,deckEntries,drawDeckCard,replaceDeckEntries,rollDieValue,validateSession} from '../src/model.js';
 import {loadGame} from '../src/game-registry.js';
+import {cardDropPlan,snapCardOnto} from '../src/interactions.js';
 import {createPlaySession,prepareSession,startOpening} from '../src/project-session.js';
 import {equipmentCards,maps,tinRealmAssets,tracks} from '../src/games/tin-realm-data.js';
 import {createTinRealmSession,tinRealm} from '../src/games/tin-realm.js';
@@ -31,17 +32,43 @@ test('the plaza starts an unlocked free table without an opening dialog or guide
   assert.match(tinRealm.journal(p),/不执行游戏规则/);
   assert.ok(p.objects.every(o=>!o.locked&&!o.trJourney));
   assert.ok(!p.objects.some(o=>o.trRole?.startsWith('travel-')));
+  for(const asset of [...maps,...tracks]){
+    const surface=p.objects.find(o=>o.assetId===asset.id);
+    assert.equal(canMoveObject(surface,'play'),false);
+    assert.equal(canMoveObject(surface,'edit'),true);
+  }
+  assert.equal(canMoveObject(role(p,'marker-health'),'play'),true);
   assert.deepEqual([role(p,'exploration').cards.length,role(p,'loot').cards.length,role(p,'enemies').cards.length],[12,8,9]);
   assert.deepEqual([role(p,'exploration').faceUp,role(p,'loot').faceUp,role(p,'enemies').faceUp],[true,false,false]);
-  assert.equal(role(p,'race').assetId,'tr-hero-dwarf');assert.equal(role(p,'job').faceUp,false);
+  assert.deepEqual(deckEntries(role(p,'race')),[{assetId:'tr-hero-dwarf',faceUp:true}]);
+  assert.deepEqual(deckEntries(role(p,'job')),[{assetId:'tr-hero-caveman',faceUp:false}]);
   assert.equal(role(p,'marker-health').value,13);assert.equal(role(p,'marker-energy').value,10);assert.equal(role(p,'marker-food').value,1);
   assert.equal(new Set(physical(p)).size,physical(p).length);
   assert.equal(tinRealmAssets.length,physical(p).length);
 });
 
+test('fixed component slots keep their positions and accept a loose card with its current face',()=>{
+  const s=createTinRealmSession(()=>.5),job=role(s,'job'),gear=role(s,'gear-1'),ref=role(s,'ref-0');
+  for(const slot of [job,gear,ref,role(s,'gear-2')]){
+    assert.equal(slot.maxCards,1);assert.equal(canMoveObject(slot,'play'),false);assert.equal(canMoveObject(slot,'edit'),true);
+  }
+  const card=drawDeckCard(s,job,0,undefined,{x:job.x+12,y:job.y-8});
+  assert.equal(job.cards.length,0);assert.equal(card.faceUp,false);
+  Object.assign(card,{x:gear.x,y:gear.y});
+  assert.equal(cardDropPlan(s,card).target,null,'an occupied slot cannot accept another card');
+  Object.assign(card,{x:job.x+12,y:job.y-8});
+  const {target}=cardDropPlan(s,card);
+  assert.equal(target,job);assert.ok(snapCardOnto(s,card,target));
+  assert.deepEqual(deckEntries(job),[{assetId:'tr-hero-caveman',faceUp:false}]);
+  assert.ok(!s.objects.includes(card));
+  const loose=drawDeckCard(s,ref,0,true,role(s,'map-0'));
+  assert.equal(cardDropPlan(s,loose).target,null,'the map is not a card slot');
+  validateSession(s);
+});
+
 test('map faces, cards, dice and markers use the normal table model, with no chained resolution',()=>{
   const s=createTinRealmSession(()=>.18),map=role(s,'map-0'),pawn=role(s,'marker-route'),die=role(s,'die-0'),explore=role(s,'exploration'),target=role(s,'result');
-  assert.equal(map.type,'card');assert.ok(canMoveObject(map));assert.equal(s.assets.find(a=>a.id===map.assetId).back,'/assets/tin-realm/cards/map-start-back.webp');
+  assert.equal(map.type,'card');assert.equal(s.assets.find(a=>a.id===map.assetId).back,'/assets/tin-realm/cards/map-start-back.webp');
   const before={x:pawn.x,y:pawn.y,value:pawn.value};map.faceUp=false;map.x+=25;
   assert.deepEqual({x:pawn.x,y:pawn.y,value:pawn.value},before);
   const top=explore.cards.at(-1);
@@ -53,6 +80,72 @@ test('map faces, cards, dice and markers use the normal table model, with no cha
   die.value=rollDieValue(die,()=>.99);assert.equal(die.value,6);
   assert.equal(role(s,'marker-health').value,13);assert.equal(role(s,'marker-day').value,1);
   validateSession(s);
+});
+
+function onCard(o,[u,v]){
+  const x=(u-.5)*o.width,y=(v-.5)*o.height,a=o.rotation*Math.PI/180;
+  return {x:o.x+x*Math.cos(a)-y*Math.sin(a),y:o.y+x*Math.sin(a)+y*Math.cos(a)};
+}
+const position=({x,y})=>({x,y});
+
+test('all printed stat markers snap to their own transformed track and take the printed value',async()=>{
+  const {cards}=JSON.parse(await readFile(new URL('../public/assets/tin-realm/manifest.json',import.meta.url),'utf8'));
+  const s=createTinRealmSession(()=>.5);
+  const cases=[['health','health','healthPoison'],['poison','health','healthPoison'],['energy','energy-food','energy'],['food','energy-food','food'],['favor','favor','favor'],['day','time-enemy','day'],['enemy','time-enemy','enemyHealth']];
+  assert.equal(s.settings.snap,false,'printed tracks do not require the global grid');
+  for(const [key,track,scale] of cases){
+    const marker=role(s,`marker-${key}`),card=role(s,`track-${track}`);
+    Object.assign(card,{x:1240,y:430,width:190,height:248,rotation:137});
+    for(const [value,xy] of Object.entries(cards.find(a=>a.id===`track-${track}`).centers[scale])){
+      const point=onCard(card,xy);
+      Object.assign(marker,{x:point.x+3,y:point.y-2});
+      tinRealm.onTokenDrop(s,marker);
+      assert.deepEqual([position(marker),marker.value],[point,+value],`${key} ${value}`);
+    }
+    card.x+=420;
+  }
+});
+
+test('off-track and locked pieces stay put; wheel and drag share the same track values',()=>{
+  const s=createTinRealmSession(()=>.5),health=role(s,'marker-health'),food=role(s,'marker-food'),dy=role(s,'marker-day');
+  const healthCard=role(s,'track-health'),supplyCard=role(s,'track-energy-food');
+  const energy=onCard(supplyCard,[.4567,.258]),wrong=onCard(healthCard,[.759,.234]);
+  Object.assign(food,energy);tinRealm.onTokenDrop(s,food);assert.deepEqual([position(food),food.value],[energy,1]);
+  Object.assign(food,wrong);tinRealm.onTokenDrop(s,food);assert.deepEqual([position(food),food.value],[wrong,1]);
+  assert.equal(adjustTokenValue(s,food,1,tinRealm.adjustToken),true);
+  assert.deepEqual([position(food),food.value],[onCard(supplyCard,[.7535,.6197]),2]);
+  assert.equal(adjustTokenValue(s,dy,-1,tinRealm.adjustToken),false);
+  Object.assign(health,{x:wrong.x-3,y:wrong.y+2,locked:true});
+  const where=position(health);tinRealm.onTokenDrop(s,health);assert.deepEqual([position(health),health.value],[where,13]);
+  health.locked=false;healthCard.faceUp=false;tinRealm.onTokenDrop(s,health);assert.deepEqual([position(health),health.value],[where,13]);
+  healthCard.faceUp=true;tinRealm.onTokenDrop(s,health);assert.deepEqual([position(health),health.value],[wrong,4]);
+  const unrelated={...baseObject('token',0,0),kind:'disc',value:0};
+  assert.equal(adjustTokenValue(s,unrelated,1,tinRealm.adjustToken),true);assert.equal(unrelated.value,1);
+});
+
+test('a drop just outside the track card still snaps to the nearest parking spot',()=>{
+  const s=createTinRealmSession(()=>.5),enemy=role(s,'marker-enemy'),card=role(s,'track-time-enemy');
+  card.rotation=90;enemy.value=3;
+  Object.assign(enemy,onCard(card,[.7481,1.025]));
+  tinRealm.onTokenDrop(s,enemy);
+  assert.deepEqual([position(enemy),enemy.value],[onCard(card,[.7481,.95]),0]);
+});
+
+test('traveler follows actual route faces across moved map cards and persists the new position',async()=>{
+  const s=createTinRealmSession(()=>.5,{mask:'1001'}),p=role(s,'marker-route'),start=role(s,'map-0'),central=role(s,'map-1'),finish=role(s,'map-3');
+  assert.deepEqual(position(p),onCard(start,[.5581,.1514]));
+  Object.assign(start,{x:70,y:275,rotation:180});
+  const point=onCard(start,[.1959,.7115]);Object.assign(p,{x:point.x-7,y:point.y+4});
+  tinRealm.onTokenDrop(s,p);assert.deepEqual([position(p),p.value],[point,2]);
+  const campsite=onCard(central,[.3973,.4282]);Object.assign(p,{x:campsite.x+7,y:campsite.y-4});
+  tinRealm.onTokenDrop(s,p);assert.deepEqual([position(p),p.value],[campsite,5]);
+  assert.equal(adjustTokenValue(s,p,1,tinRealm.adjustToken),true);
+  assert.deepEqual([position(p),p.value],[onCard(central,[.611,.1601]),6]);
+  const destination=onCard(finish,[.751,.1059]);Object.assign(p,{x:destination.x+8,y:destination.y});
+  tinRealm.onTokenDrop(s,p);assert.deepEqual([position(p),p.value],[destination,13]);
+  assert.equal(adjustTokenValue(s,p,1,tinRealm.adjustToken),false);
+  assert.equal(role(s,'marker-day').value,1);
+  assert.deepEqual(await prepareSession(JSON.parse(JSON.stringify(s))),s);
 });
 
 test('edited layouts retain order and coordinates, while default decks shuffle on a restart',async()=>{
@@ -67,6 +160,54 @@ test('edited layouts retain order and coordinates, while default decks shuffle o
   assert.deepEqual(role(replay,'exploration').cards,role(edited,'exploration').cards);
 });
 
+function looseSlots(table){
+  table.objects=table.objects.flatMap(o=>{
+    if(!/^(race|job|ref-\d+|gear-\d+)$/.test(o.trRole))return [o];
+    const {cards,fixedPosition,maxCards,snapCards,setupOrder,name,...rest}=o;
+    if(!cards.length)return [];
+    return [{...rest,type:'card',assetId:cards[0],trRole:o.trRole.startsWith('gear-')?`item-${cards[0]}`:o.trRole}];
+  });
+}
+
+test('version 1 saves gain fixed slots without moving loose cards or changing their faces',async()=>{
+  const original=createTinRealmSession(()=>.5);
+  original.tinRealmLayout=1;
+  looseSlots(original);looseSlots(original.initialSetup);
+  const moved=role(original,'ref-0'),job=role(original,'job');
+  Object.assign(moved,{x:430,y:790,faceUp:false});
+  job.rotation=180;job.width=141;
+  original.setup=captureSetup(original,{name:'玩家开局'});
+  original.setupProfiles=[{id:'MY',name:'玩家开局',setup:structuredClone(original.setup)}];original.activeSetupProfileId='MY';
+  const migrated=await prepareSession(original);
+  assert.deepEqual(migrated.objects.find(o=>o.id===moved.id),moved);
+  assert.deepEqual(deckEntries(migrated.objects.find(o=>o.type==='deck'&&o.trRole==='ref-0')),[]);
+  assert.deepEqual([role(migrated,'job').id,role(migrated,'job').rotation,role(migrated,'job').width],[job.id,180,141]);
+  assert.deepEqual(deckEntries(role(migrated,'job')),[{assetId:job.assetId,faceUp:false}]);
+  assert.deepEqual(physical(migrated).sort(),physical(original).sort());
+  assert.equal(role(migrated.setupProfiles[0].setup,'job').fixedPosition,true);
+  assert.deepEqual(await prepareSession(migrated),migrated);
+});
+
+test('version 2 saves fix the existing map and tracks in live play and authored openings',async()=>{
+  const original=createTinRealmSession(()=>.5);
+  original.tinRealmLayout=2;
+  const map=role(original,'map-0'),track=role(original,'track-health');
+  for(const table of [original,original.initialSetup]){
+    for(const o of table.objects)if(o.trRole?.startsWith('map-')||o.trRole?.startsWith('track-'))delete o.fixedPosition;
+  }
+  Object.assign(map,{x:196,faceUp:false});
+  Object.assign(track,{y:580,rotation:90});
+  original.setup=captureSetup(original,{name:'自选布局'});
+  original.setupProfiles=[{id:'MY',name:'自选布局',setup:structuredClone(original.setup)}];original.activeSetupProfileId='MY';
+  const migrated=await prepareSession(original);
+  assert.deepEqual(role(migrated,'map-0'),{...map,fixedPosition:true});
+  assert.deepEqual(role(migrated,'track-health'),{...track,fixedPosition:true});
+  assert.deepEqual(role(migrated,'job'),role(original,'job'));
+  assert.equal(role(migrated.initialSetup,'map-1').fixedPosition,true);
+  assert.equal(role(migrated.setupProfiles[0].setup,'track-health').fixedPosition,true);
+  assert.equal(canMoveObject(role(startOpening(migrated),'map-0')),false);
+});
+
 function legacy(){
   const s=createTinRealmSession(()=>.7);
   delete s.tinRealmLayout;s.meta.rules='单人规则模式。探索、旅途拼接、地图移动、事件、战斗、补给和胜负由工坊结算。';
@@ -76,6 +217,9 @@ function legacy(){
   s.assets.find(a=>a.id==='tr-track-health').type='board';
   const turn={race:'elf',job:'satyr',mask:'1001',deadZone:true,redemption:true};
   for(const table of [s,s.initialSetup]){
+    looseSlots(table);
+    delete role(table,'map-0').fixedPosition;
+    delete role(table,'track-health').fixedPosition;
     Object.assign(role(table,'map-0'),{type:'board',assetId:'tr-map-start-back',faceUp:undefined});
     Object.assign(role(table,'track-health'),{type:'board',faceUp:undefined});
     Object.assign(role(table,'marker-route'),{trJourney:turn});
@@ -94,16 +238,18 @@ function legacy(){
 
 test('legacy guided runs become a free table without discarding live cards or rearranging the player layout',async()=>{
   const original=legacy(),s=await prepareSession(JSON.parse(JSON.stringify(original)));
-  assert.equal(s.tinRealmLayout,1);assert.match(s.meta.rules,/自由沙盘/);
+  assert.equal(s.tinRealmLayout,3);assert.match(s.meta.rules,/自由沙盘/);
   assert.equal(role(s,'map-0').id,role(original,'map-0').id);assert.equal(role(s,'map-0').x,role(original,'map-0').x);
   assert.equal(role(s,'map-0').type,'card');assert.equal(role(s,'map-0').faceUp,false);
   assert.equal(role(s,'track-health').type,'card');assert.equal(role(s,'track-health').locked,false);
+  assert.equal(canMoveObject(role(s,'map-0')),false);assert.equal(canMoveObject(role(s,'track-health')),false);
   assert.equal(role(s,'marker-route').x,325);assert.equal(role(s,'marker-route').trJourney,undefined);assert.equal(role(s,'marker-day').value,4);
   assert.equal(role(s,'travel-0'),undefined);assert.equal(role(s,'travel-1').fixedPosition,false);
   for(const key of ['travel-1','exploration','discard'])assert.deepEqual(deckEntries(role(s,key)),deckEntries(role(original,key)));
   assert.ok(s.objects.find(o=>o.id===original.objects.at(-1).id).locked);
   assert.equal(role(s.setup,'marker-route').trJourney,undefined);assert.equal(role(s.setupProfiles[0].setup,'map-0').type,'card');
   assert.equal(role(s.initialSetup,'exploration').cards.length,13);assert.equal(role(s.initialSetup,'loot').cards.length,9);
-  assert.equal(role(s.initialSetup,'job').assetId,'tr-hero-satyr');assert.equal(role(s.initialSetup,'map-3').faceUp,false);
+  assert.deepEqual(deckEntries(role(s.initialSetup,'job')),[{assetId:'tr-hero-satyr',faceUp:false}]);
+  assert.equal(role(s.initialSetup,'map-3').faceUp,false);
   assert.deepEqual(await prepareSession(s),s);
 });

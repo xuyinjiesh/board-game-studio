@@ -1,14 +1,21 @@
-import {applySetup,baseObject,captureSetup,createFixedPile,createSession} from '../model.js';
+import {applySetup,baseObject,captureSetup,createFixedPile,createSession,validateDeals} from '../model.js';
 import {enemies,equipmentCards,explorationCards,gear,heroes,loot,maps,references,tinRealmAssets,tracks} from './tin-realm-data.js';
+import {adjustTinRealmMarker,dropTinRealmMarker,tinRealmMarkerPoint} from './tin-realm-tracks.js';
 
 const sandboxRules='自由沙盘。桌面只提供初始布局；抽牌、拼接旅途、移动棋子、投骰、数值和规则结算均由玩家操作。';
 const description='摊开黑山到奥金谢尔姆的地图，在中文牌垫、卡牌和轨道上自由摆放，手动游玩七日归途。';
 const meta={players:'1 人',duration:'30–60 分钟',description,rules:sandboxRules};
-const layoutVersion=1;
+const layoutVersion=3;
 const tokenDefs=[['health','生命','#a84248'],['poison','毒素','#628636'],['energy','能量','#3979a4'],['food','食物','#ac6f37'],['favor','声望','#865e9e'],['day','天数','#a08436'],['enemy','敌人生命','#894b40'],['route','旅人','#ad7c36']];
 const tokens=tokenDefs.map(([key,name,color])=>({kind:`tr-${key}`,name,color,value:key==='day'?1:0,width:key==='route'?34:25,height:key==='route'?34:25}));
-const card=(role,assetId,x,y,width=150,height=205,faceUp=true)=>({...baseObject('card',x,y,10),trRole:role,assetId,faceUp,width,height,setupFace:'fixed'});
+const card=(role,assetId,x,y,width,height,faceUp=true)=>({...baseObject('card',x,y,10),trRole:role,assetId,faceUp,width,height,setupFace:'fixed'});
+const surfaceCard=(...args)=>({...card(...args),fixedPosition:true,snapCards:false});
 const pile=(role,name,x,y,cards=[],{faceUp=true,shuffle=false,max=500,width=150,height=205}={})=>({...createFixedPile(x,y),trRole:role,name,cards,faceUp,setupFace:'fixed',setupOrder:shuffle?'shuffle':'fixed',maxCards:max,width,height,z:5});
+const raceSlot=['race','种族',1088,730,150,205];
+const jobSlot=['job','职业',1260,730,150,205];
+const gearSlots=Array.from({length:3},(_,i)=>[`gear-${i}`,`装备 ${i+1}`,1055+125*i,982,110,151]);
+const refSlots=references.map((a,i)=>[`ref-${i}`,a.name,1088+167*i,490,130,177]);
+const singlePile=([role,name,x,y,width,height],assetId,faceUp=true)=>pile(role,name,x,y,assetId?[assetId]:[],{width,height,faceUp,max:1});
 const bonusPlace=explorationCards.find(a=>a.bonus),bonusLoot=loot.find(a=>a.bonus);
 function options(raw){
   const known=key=>typeof key==='string'&&Object.hasOwn(heroes,key);
@@ -18,42 +25,24 @@ function options(raw){
   return {race,job,mask,redemption:raw?.redemption===true,deadZone:raw?.deadZone===true};
 }
 
-// Centers measured on the Chinese print sheets at 124 DPI; used only when
-// staging the markers. Neither dragging nor adjusting a value moves anything else.
-const rows=(v,max,y,dy)=>y+(max-v)*dy;
-function trackStart(key,v){
-  switch(key){
-    case 'health':case 'poison':return [0,v>=10?86:v>=5?175:263,rows(v,v>=10?14:v>=5?9:4,144,55.25)];
-    case 'energy':return [1,v>=8?435:498,v===7?99:rows(v,v>=8?13:6,155,55.2)];
-    case 'food':return [1,598,v===0?426:rows(v,5,155,55.25)];
-    case 'favor':return [2,937,423];
-    case 'day':return [3,758,1142];
-    case 'enemy':return [3,933,1390];
-  }
-}
 function openingObjects(raw){
   const {race,job,mask,redemption,deadZone}=options(raw),r=heroes[race],c=heroes[job];
-  const board=maps.map((a,i)=>card(`map-${i}`,a.id,150+i*220,247,220,300,mask[i]!=='1'));
-  const trackCards=tracks.map((a,i)=>card(a.id.slice(3),a.id,115+i*165,551,156,213));
-  const inventory=c.gear.map((key,i)=>card(`item-${key}`,gear[key].assetId,1055+125*i,982,110,151,gear[key].faceUp));
-  const availableEquipment=equipmentCards.filter(a=>!inventory.some(o=>o.assetId===a.id));
+  const board=maps.map((a,i)=>surfaceCard(`map-${i}`,a.id,150+i*220,247,220,300,mask[i]!=='1'));
+  const trackCards=tracks.map((a,i)=>surfaceCard(a.id.slice(3),a.id,115+i*165,551,156,213));
+  const inventory=c.gear.map(key=>gear[key]);
+  const availableEquipment=equipmentCards.filter(a=>!inventory.some(item=>item.assetId===a.id));
   const reserves=[...Object.values(heroes).filter(a=>a!==r&&a!==c),...availableEquipment,...(deadZone?[]:[bonusPlace]),...(redemption?[]:[bonusLoot])];
   const markerValue={health:r.hp+c.bonusHp,energy:r.energy+c.bonusEnergy,food:r.food,day:1,poison:0,favor:0,enemy:0,route:0};
+  const surfaces={objects:[...board,...trackCards],assets:tinRealmAssets};
   const markers=tokens.map(t=>{
-    const key=t.kind.slice(3),value=markerValue[key];
-    let x,y;
-    if(key==='route'){x=board[0].x+((mask[0]==='1'?.556:.558)-.5)*220;y=board[0].y+(.152-.5)*300;}
-    else{
-      const [i,px,py]=trackStart(key,value),mat=trackCards[i],col=i===3?2:i,row=i===3?2:0;
-      x=mat.x+((px-7.32-col*336.85)/336.85-.5)*mat.width;
-      y=mat.y+((py-36.61-row*458.9)/458.9-.5)*mat.height;
-    }
+    const key=t.kind.slice(3),value=markerValue[key],{x,y}=tinRealmMarkerPoint(surfaces,t.kind,value);
     return {...baseObject('token',x,y,30),...t,trRole:`marker-${key}`,value,setupFace:'fixed'};
   });
   const dice=[0,1].map(i=>({...baseObject('die',714+67*i,477,20),trRole:`die-${i}`,color:i?'orange':'ivory',name:`冒险骰 ${i+1}`,value:1,faces:[1,2,3,4,5,6],width:47,height:47,setupFace:'fixed'}));
   return [...board,...trackCards,...markers,...dice,
-    card('race',r.id,1088,730),card('job',c.id,1260,730,150,205,false),...inventory,
-    ...references.map((a,i)=>card(`ref-${i}`,a.id,1088+167*i,490,130,177)),
+    singlePile(raceSlot,r.id),singlePile(jobSlot,c.id,false),
+    ...gearSlots.map((slot,i)=>singlePile(slot,inventory[i]?.assetId,inventory[i]?.faceUp)),
+    ...refSlots.map((slot,i)=>singlePile(slot,references[i].id)),
     ...reserves.map((a,i)=>card(`reserve-${i}`,a.id,101+115*i,1059,78,107)),
     pile('exploration','探索牌库',1088,217,explorationCards.filter(a=>!a.bonus||deadZone).map(a=>a.id),{shuffle:true}),
     pile('place','当前地点',1260,217,[],{max:1}),
@@ -74,6 +63,7 @@ export function createTinRealmSession(random=Math.random,raw){
 
 const mapAliases=new Map(maps.flatMap(a=>[[`${a.id}-front`,{id:a.id,faceUp:true}],[`${a.id}-back`,{id:a.id,faceUp:false}]]));
 const trackIds=new Set(tracks.map(a=>a.id));
+const surfaceIds=new Set([...maps,...tracks].map(a=>a.id));
 function unlockTable(objects){
   if(!Array.isArray(objects))return objects;
   return objects.flatMap(old=>{
@@ -88,8 +78,7 @@ function unlockTable(objects){
     return [o];
   });
 }
-function prepareSession(s){
-  if(s.tinRealmLayout===layoutVersion||!Array.isArray(s.assets))return;
+function migrateGuidedTable(s){
   const assets=new Map(s.assets.map(a=>[a?.id,a]));
   for(const a of tinRealmAssets){
     const old=assets.get(a.id);
@@ -107,11 +96,57 @@ function prepareSession(s){
   for(const setup of new Set([s.initialSetup,s.setup,...profiles.map(p=>p?.setup)]))if(Array.isArray(setup?.objects))setup.objects=unlockTable(setup.objects);
   if(s.settings&&seed)s.settings.snap=false;
   if(s.meta?.rules===undefined||s.meta.rules===''||typeof s.meta.rules==='string'&&s.meta.rules.startsWith('单人规则模式。探索、旅途拼接'))s.meta={...s.meta,rules:sandboxRules,description};
+}
+
+function migrateFixedSlots(objects,isSetup){
+  if(!Array.isArray(objects))return;
+  const emptySlots=[];
+  for(const slot of [raceSlot,jobSlot,...gearSlots,...refSlots]){
+    const [role,,x,y]=slot;
+    if(objects.some(o=>o?.type==='deck'&&o.trRole===role))continue;
+    // A loose card already moved away stays where the player left it.
+    const index=objects.findIndex(o=>o?.type==='card'&&!o.handId&&o.x===x&&o.y===y&&
+      (role.startsWith('gear-')?typeof o.trRole==='string'&&o.trRole.startsWith('item-'):o.trRole===role));
+    const old=objects[index];
+    const pile=singlePile(slot,old?.assetId,old?.faceUp);
+    if(old){
+      const {assetId,...cardProps}=old;
+      const {id,setupOrder,...slotProps}=pile;
+      objects[index]={...slotProps,...cardProps,type:'deck',trRole:role};
+    }else{
+      if(isSetup)delete pile.id;
+      emptySlots.push(pile);
+    }
+  }
+  const additions=emptySlots.slice(0,Math.max(0,1000-objects.length));
+  if(additions.length&&objects.some(o=>o?.type==='deal')){
+    // Leave room for authored openings that already deal up to the object limit.
+    try{validateDeals([...objects,...additions]);}catch{return;}
+  }
+  objects.push(...additions);
+}
+
+function fixSurfaces(objects){
+  for(const o of Array.isArray(objects)?objects:[]){
+    if(o?.type==='card'&&!o.handId&&surfaceIds.has(o.assetId))Object.assign(o,{fixedPosition:true,snapCards:false});
+  }
+}
+
+function prepareSession(s){
+  if(s.tinRealmLayout===layoutVersion||!Array.isArray(s.assets))return;
+  if(![1,2].includes(s.tinRealmLayout))migrateGuidedTable(s);
+  const setups=new Set([s.initialSetup,s.setup,...(Array.isArray(s.setupProfiles)?s.setupProfiles.map(p=>p?.setup):[])]);
+  if(s.tinRealmLayout!==2){
+    migrateFixedSlots(s.objects,false);
+    for(const setup of setups)migrateFixedSlots(setup?.objects,true);
+  }
+  fixSurfaces(s.objects);
+  for(const setup of setups)fixSurfaces(setup?.objects);
   s.tinRealmLayout=layoutVersion;
 }
 
 function journal(){
-  return `<span class="section-eyebrow">TIN REALM · JASON GLOVER</span><h2>锡王国 · 自由沙盘</h2><p class="modal-lead">桌面只提供布局和原版组件，不执行游戏规则。地图、角色和参考卡均可翻面；旅途区不设固定牌位。</p><ol class="rule-steps"><li><strong>布置</strong><p>默认摆好普通地图、矮人与哨兵，备用区的种族／职业与扩展可按需取用。换好角色后，按牌面手动调整标记。</p></li><li><strong>自由操作</strong><p>拖动牌堆顶牌、卡牌、旅人和标记；用 F 或双击翻牌，用双击投骰。长按牌堆可洗牌、搜索或整叠转移。探索、战斗、补给与胜负由你按规则处理。</p></li></ol><a class="primary-button" href="https://www.rulespal.com/tin-realm/rulebook" target="_blank" rel="noopener noreferrer">英文规则 ↗</a> <a class="primary-button" href="https://www.thegamecrafter.com/games/tin-realm" target="_blank" rel="noopener noreferrer">发行页 ↗</a>`;
+  return `<span class="section-eyebrow">TIN REALM · JASON GLOVER</span><h2>锡王国 · 自由沙盘</h2><p class="modal-lead">桌面只提供布局和原版组件，不执行游戏规则。游玩时地图和状态轨道固定，四段地图可分别翻面，地点牌可在旅途区自由拼接。</p><ol class="rule-steps"><li><strong>布置</strong><p>默认摆好普通地图、矮人与哨兵。把种族、职业、装备和参考卡拖进空牌位即可吸附。换好角色后，按牌面手动调整标记。</p></li><li><strong>自由操作</strong><p>拖动牌堆顶牌和卡牌。旅人和标记放到对应格附近会吸附并更新数值。用 F 或双击翻牌，双击投骰。长按牌堆可洗牌、搜索或整叠转移。探索、战斗、补给与胜负由你按规则处理。</p></li></ol><a class="primary-button" href="https://www.rulespal.com/tin-realm/rulebook" target="_blank" rel="noopener noreferrer">英文规则 ↗</a> <a class="primary-button" href="https://www.thegamecrafter.com/games/tin-realm" target="_blank" rel="noopener noreferrer">发行页 ↗</a>`;
 }
 const zone=(label,subtitle,box,className='tr-panel')=>({label,subtitle,box,className:`tr-zone ${className}`});
 export const tinRealm={
@@ -129,6 +164,6 @@ export const tinRealm={
     zone('行囊','把获得的物品摆在这里',[990,870,705,245]),
     zone('备用组件','换角、装备与可选奖励',[30,974,924,141])
   ],
-  tokens,
+  tokens,onTokenDrop:dropTinRealmMarker,adjustToken:adjustTinRealmMarker,
   tokenIcon:(kind,o)=>kind==='tr-route'?'<span class="tr-meeple" aria-hidden="true">♟</span>':`<span class="tr-marker" aria-hidden="true">${Number.isFinite(o?.value)?o.value:''}</span>`
 };

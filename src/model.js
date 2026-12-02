@@ -183,7 +183,7 @@ export function validateSession(raw){
     if(o.width!==undefined&&!finite(o.width,20,2000)||o.height!==undefined&&!finite(o.height,20,2000))throw new Error('物件尺寸无效');
     if(o.lockAspect!==undefined&&(!['card','deck','board','deal'].includes(o.type)||typeof o.lockAspect!=='boolean'))throw new Error('尺寸比例设置无效');
     const pileSettings=o.type==='deck'||o.type==='deal'&&o.layout==='deck';
-    if(o.fixedPosition!==undefined&&(!pileSettings||typeof o.fixedPosition!=='boolean'))throw new Error('固定牌位设置无效');
+    if(o.fixedPosition!==undefined&&(!(pileSettings||o.type==='card')||typeof o.fixedPosition!=='boolean'))throw new Error('固定位置设置无效');
     if(o.maxCards!==undefined&&(!pileSettings||!Number.isInteger(o.maxCards)||o.maxCards<1||o.maxCards>500||(o.type==='deck'?o.cards.length:o.count)>o.maxCards))throw new Error('牌堆容量无效或已超出容量');
     if(o.snapCards!==undefined&&(!(pileSettings||o.type==='card')||typeof o.snapCards!=='boolean'))throw new Error('卡牌吸附设置无效');
     const drawOwner=o.type==='deck'||o.type==='deal'&&o.layout==='deck';

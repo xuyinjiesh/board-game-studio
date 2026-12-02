@@ -131,7 +131,8 @@ function syncObjects(){
       const visible=node.querySelector(o.faceUp===false?'.card-back img':'.card-front img');
       if(visible?.dataset.faceSrc){visible.src=visible.dataset.faceSrc;delete visible.dataset.faceSrc;}
     }
-    node.setAttribute('aria-label',`${objectName(o)}${o.type==='die'?'，点数 '+o.value:o.type==='token'&&Number.isFinite(o.value)?'，数值 '+o.value:''}${o.fixedPosition?'，固定牌位':''}${o.locked?'，已锁定':''}`);
+    const positionLabel=o.fixedPosition?(o.type==='card'?'，位置固定':'，固定牌位'):'';
+    node.setAttribute('aria-label',`${objectName(o)}${o.type==='die'?'，点数 '+o.value:o.type==='token'&&Number.isFinite(o.value)?'，数值 '+o.value:''}${positionLabel}${o.locked?'，已锁定':''}`);
     if(o.type==='deck'){const img=node.querySelector('.deck-top img');if(img)img.src=texture(o.cards.at(-1),o.faceUp);}
   }
   if(!handView.hidden)for(const [i,o] of inHand.entries()){
@@ -736,6 +737,7 @@ viewport.addEventListener('pointerdown',e=>{
       drag={kind:'deck-press',pointerId:e.pointerId,sx:e.clientX,sy:e.clientY,ids:[o.id],deckId:o.id,moved:false,alt:e.altKey};
       beginDeckMenuPress(drag,o);renderDeckDrawTools();viewport.setPointerCapture(e.pointerId);e.preventDefault();return;
   }
+  if(!isMovable(o))return;
   const items=selection().filter(o=>isMovable(o)&&!rolling.has(o.id));if(!items.length)return;drag={kind:'object',pointerId:e.pointerId,sx:e.clientX,sy:e.clientY,heldId:o.id,ids:items.map(x=>x.id),starts:items.map(x=>({id:x.id,x:x.x,y:x.y,rotation:x.rotation})),moved:false,alt:e.altKey};if(o.type==='deck'&&selected.size===1)beginDeckMenuPress(drag,o);viewport.setPointerCapture(e.pointerId);e.preventDefault();
 });
 viewport.addEventListener('pointermove',e=>{
