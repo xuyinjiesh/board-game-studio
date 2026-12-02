@@ -14,6 +14,7 @@ import {pocketPokemon} from './games/pocket-pokemon.js';
 import {registerGame} from './game-registry.js';
 import {sprawlopolis} from './games/sprawlopolis.js';
 import {mousePatrol} from './games/mouse-patrol.js';
-export const examples=[grove,sprawlopolis,mousePatrol,ironHelm,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,tinRealm,pocketPokemon];
+import {countOfNine} from './games/count-of-nine.js';
+export const examples=[grove,sprawlopolis,mousePatrol,countOfNine,ironHelm,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,tinRealm,pocketPokemon];
 for(const game of examples)registerGame(game,game===grove?builtinAssets:undefined);
 export * from './project-session.js';

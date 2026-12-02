@@ -1,0 +1,44 @@
+.con-play{min-height:100%;padding:76px clamp(14px,4.5vw,58px) 30px;color:#f1e8d3;background:radial-gradient(ellipse at 16% 5%,#294955,transparent 62%),#14242c;font-size:14px;line-height:1.5}
+.con-banner,.con-layout{max-width:1120px;margin-inline:auto}
+.con-banner,.con-panel-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.con-banner{align-items:flex-end;margin-bottom:16px}
+.con-eyebrow{color:#e7c695;font-size:10px;font-weight:750;letter-spacing:.17em}
+.con-banner h1{font:700 clamp(25px,4vw,42px)/1.2 Georgia,'Songti SC',SimSun,serif;letter-spacing:.08em;margin-top:4px}
+.con-banner nav,.con-actions,.con-build-links{display:flex;gap:6px;flex-wrap:wrap}
+.con-play button:not(.con-landscape){border:1px solid #b3bdba66;border-radius:7px;color:inherit;background:#efeddf0d;padding:6px 9px;font-size:12px;min-height:34px}
+.con-play button:hover:not(:disabled){border-color:#e7c695;background-color:#ab886936}
+.con-play button:focus-visible,.con-goals label:has(:focus-visible){outline:2px solid #f2ca86;outline-offset:2px}
+.con-layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(247px,1fr);gap:14px;align-items:start}
+.con-main,.con-aside{display:grid;gap:14px;min-width:0}
+.con-panel{border:1px solid #b6c6c448;border-radius:14px;background:#10222bbd;padding:15px;min-width:0}
+.con-panel-title h2{font-size:16px;letter-spacing:.05em}
+.con-panel-title span,.con-slot h3 small{color:#e4c89d;font-size:12px;font-weight:500;white-space:nowrap}
+.con-status{color:#e7decc;background:#abc5ce17;padding:8px 10px;border-radius:7px;margin:9px 0 12px;font-size:13px}
+.con-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.con-slot h3{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 5px;font-size:13px;margin-bottom:5px}
+.con-landscape,.con-empty{width:100%;aspect-ratio:1036/735;border-radius:7px}
+.con-landscape{display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid #b3bdba8c;background:#102231;padding:0;box-shadow:0 4px 9px #0005}
+.con-landscape img{position:absolute;width:71%;height:141%;max-width:none;object-fit:fill;transform:rotate(var(--con-angle,0deg))}
+.con-empty{display:grid;place-items:center;border:1px dashed #a7b7bc5f;color:#c8d3cf;font-size:12px}
+.con-landscape.is-spent img,.con-city-cards .is-spent img{opacity:.62}
+.con-active-resource{font-size:12px;margin:7px 0 5px}
+.con-resource{display:inline-block;border-radius:4px;padding:0 5px;color:#ffe6b4;background:#b1895352;font-weight:650}
+.con-r-crew{color:#e3efff;background:#4c7aa975}.con-r-wood{color:#ffdfbf;background:#b871496e}.con-r-stone{color:#e6eded;background:#798b9375}.con-r-gold{color:#ffe098;background:#a67c247a}.con-r-iron{color:#e7e9ec;background:#686d768c}
+.con-build-links{gap:4px}.con-play .con-build-links button{font-size:11px;padding:4px 5px;min-height:29px}
+.con-play .con-build-links .can-build,.con-play .con-actions button:first-child{color:#ffedc6;border-color:#edba6aaa;background:#b2834940;font-weight:700}
+.con-actions{margin-top:12px}
+.con-orient{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}.con-orient .con-slot{width:min(100%,208px)}
+.con-target-card{display:flex;gap:12px;align-items:center;margin-top:9px;font-size:12px}
+.con-target-card img{width:34%;max-width:110px;border-radius:6px;box-shadow:0 4px 10px #0006}
+.con-target-card strong{font-size:15px;color:#ffe2a8}.con-target-card p{margin:5px 0}.con-target-card button{margin-top:3px}
+.con-score{margin:8px 0;font-size:13px}.con-score div,.con-results li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #939d9b53}.con-score dd{margin:0;font-variant-numeric:tabular-nums}.con-score div:last-child{font-weight:750}.con-play .con-score div:last-child{color:#ffe2a8}
+.con-results{list-style:none;margin:10px 0 0;padding:0;font-size:12px}
+.con-city-rounds{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}.con-city-rounds>div{min-width:0}.con-city-rounds h3,.con-empty-city{color:#d2d4c6;font-size:12px;margin:7px 0}
+.con-city-cards{display:flex;flex-wrap:wrap;gap:6px}.con-play .con-city-cards button{display:grid;justify-items:center;align-content:start;width:76px;gap:2px;padding:4px}.con-city-cards img{width:100%;border-radius:4px;transform:rotate(var(--con-angle,0deg))}.con-city-cards small{font-size:10px;color:#dfcaab}
+.con-goals,.con-pay fieldset{min-width:0;border:0;padding:0;margin:14px 0}.con-goals legend,.con-pay legend{padding:0 0 7px;font-size:13px;font-weight:750}
+.con-goals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.con-goals label{position:relative;display:grid;align-content:start;gap:4px;padding:4px;border:1px solid #a48a656b;border-radius:7px;cursor:pointer;text-align:center;font-size:11px}.con-goals label:has(:checked){border-color:#a87b3d;background:#b082443b;box-shadow:0 0 0 1px #a87b3d}.con-goals input{position:absolute;inset:6px auto auto 6px;margin:0;width:16px;height:16px}.con-goals img{width:100%;border-radius:4px}.con-goals small{font-size:10px}
+.con-inspect{display:flex;align-items:center;gap:14px;margin:10px 0;font-size:13px}.con-inspect img,.con-card-view img{display:block;transform:rotate(var(--con-angle,0deg));border-radius:7px;box-shadow:0 3px 10px #0004}.con-inspect img{width:min(32%,124px)}.con-inspect p{margin:4px 0}.con-card-view img{width:min(100%,260px);margin:10px auto 0}
+.con-pay fieldset label{display:flex;align-items:baseline;gap:7px;padding:6px;border:1px solid #a48a6552;border-radius:6px;font-size:12px;margin-bottom:4px;cursor:pointer}.con-pay fieldset label:has(:checked){background:#b0824432}.con-pay>label{display:block;font-size:13px;margin:8px 0}.con-pay select{display:block;max-width:100%;padding:4px;margin-top:2px}.con-pay>button{margin-top:6px}
+.con-round-options{display:grid;gap:6px}.con-round-options button,#modal [data-game-action="con-score"]{border:1px solid #a48a658a;border-radius:7px;text-align:left;padding:8px 10px;color:inherit;background:#b0824426}.con-round-options button:hover,#modal [data-game-action="con-score"]:hover{background:#b0824450}
+@media(max-width:800px){.con-layout{grid-template-columns:minmax(0,1fr)}.con-aside{grid-template-columns:repeat(2,minmax(0,1fr))}.con-play{padding-top:64px}}
+@media(max-width:510px){.con-panel{padding:11px}.con-slots{gap:5px}.con-aside{grid-template-columns:minmax(0,1fr)}.con-goals{grid-template-columns:repeat(3,minmax(0,1fr))}.con-banner{flex-wrap:wrap}.con-slot h3 small{font-size:10px}.con-active-resource{font-size:11px}}

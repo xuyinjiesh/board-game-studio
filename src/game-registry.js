@@ -4,6 +4,7 @@ const loaders={
   'tin-helm':()=>import('./games/tin-helm.js').then(module=>({game:module.tinHelm})),
   'tin-realm':()=>import('./games/tin-realm.js').then(module=>({game:module.tinRealm})),
   'mouse-patrol':()=>import('./games/mouse-patrol.js').then(module=>({game:module.mousePatrol})),
+  'count-of-nine':()=>import('./games/count-of-nine.js').then(module=>({game:module.countOfNine})),
   friday:()=>import('./games/friday.js').then(module=>({game:module.friday})),
   grove:()=>import('./games/grove.js').then(module=>({game:module.grove,assets:module.builtinAssets})),
   'iron-helm':()=>import('./games/iron-helm.js').then(module=>({game:module.ironHelm})),
