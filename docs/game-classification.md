@@ -18,6 +18,7 @@
 | 为了北境森林 | 单人吃墩、手牌管理 | 1.85 | [BGG](https://boardgamegeek.com/boardgame/334590) |
 | 52王国 | 地牢探险、手牌管理 | 1.92 | [BGG](https://boardgamegeek.com/boardgame/432250/52-realms-adventures)；玩法另核对 [Postmark Games](https://www.postmarkgames.com/52-realms-adventures) |
 | 迷你游侠 | 地牢探险、骰子战斗、资源管理 | 2.02 | [BGG 2020 正式版](https://boardgamegeek.com/boardgame/311715/mini-rogue)，与项目所收录的基础版及扩展相符；不是 2016 九卡 PnP 版 |
+| 迷你地下城 | 地牢探险、骰子战斗、角色成长 | 2.10（轻策） | [BGG 基础版条目](https://boardgamegeek.com/boardgame/179275)；[MeepleScope](https://meeplescope.com/game/one-deck-dungeon-179275) 间接转引 2.1，2026-12-02 单独核对，不代表暗影森林或混编的独立评分 |
 | 绝顶聪明 | 掷骰书写、骰子选择、连锁计分 | 1.85 | [BGG](https://boardgamegeek.com/boardgame/244522/thats-pretty-clever) |
 | 双倍聪明 | 同上 | 2.27 | [BGG](https://boardgamegeek.com/boardgame/269210/twice-as-clever) |
 | 三倍聪明 | 同上 | 2.36 | [BGG](https://boardgamegeek.com/boardgame/316546/clever-cubed/files) |

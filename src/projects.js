@@ -16,6 +16,7 @@ import {sprawlopolis} from './games/sprawlopolis.js';
 import {mousePatrol} from './games/mouse-patrol.js';
 import {countOfNine} from './games/count-of-nine.js';
 import {kingdomLegacy} from './games/kingdom-legacy.js';
-export const examples=[grove,sprawlopolis,mousePatrol,countOfNine,ironHelm,kingdomLegacy,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,tinRealm,pocketPokemon];
+import {oneDeckDungeon} from './games/one-deck-dungeon.js';
+export const examples=[grove,sprawlopolis,mousePatrol,countOfNine,ironHelm,oneDeckDungeon,kingdomLegacy,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,tinRealm,pocketPokemon];
 for(const game of examples)registerGame(game,game===grove?builtinAssets:undefined);
 export * from './project-session.js';

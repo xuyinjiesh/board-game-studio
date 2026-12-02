@@ -30,6 +30,20 @@ python scripts/extract-kingdom-legacy.py '<源包根目录>'
 
 原游戏、美术、规则及翻译的权利归各权利人。繁中图包及其提取图片的公开分发授权未核实，不属于公共组件的 CC0 授权范围。获得权利人许可前，不要将繁中图包、从中提取的卡牌与规则图、贴纸或含这些图片的预览一并公开分发。游玩范围见[王国兴亡录游戏文档](games/kingdom-legacy.md)。
 
+## 迷你地下城
+
+中文素材来自用户提供的本地包《迷你地下城基础+扩展 个人汉化by无痕》。牌图位于包内 `Mods/Images`，牌面及组件关系依据包内 `Mods/Workshop/674962747.json`。对应的 Tabletop Simulator [创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=674962747)由 Thels 发布；[变更日志](https://steamcommunity.com/sharedfiles/filedetails/changelog/674962747)记录了 2017-05-24 更新至 v1.5、2018-05-12 重传图片。这是 TTS 条目的更新记录，不是再分发许可，也不代表本地包内的每个文件都是同一版本。
+
+游戏由 Chris Cieslik 设计，Asmadi Games 发行。游玩模块使用基础版与《暗影森林》的桌面组件，以及推广英雄卡莲娜（Caliana）和推广地城凤凰之巢（Phoenix's Den），不收录《深渊》或四人流程。规则出处及游玩范围见[迷你地下城游戏文档](games/one-deck-dungeon.md)。
+
+如已有可在本地使用的源包，可从项目根目录运行[提取脚本](../scripts/extract-one-deck-dungeon.py)，指定源包根目录或包内的 `Mods` 目录。加 `--check` 可核对已生成的文件。
+
+```powershell
+python -B scripts/extract-one-deck-dungeon.py '<源包根目录>'
+```
+
+原游戏美术、规则、中文翻译及其他素材权利归各权利人，不在公共组件的 CC0 授权范围内。公开分发授权未核实；获得许可前，不要公开分发汉化源包、提取的图片或含这些图像的封面、缩略图、桌面预览和构建产物。
+
 ## 图片加载
 
 作品广场使用 `public/assets/previews/` 下的独立 WebP 缩略图，宽度最多 256 像素；首批封面优先加载，其余延迟加载。游戏桌面与导出存档仍使用原始高清素材。卡牌先加载当前可见的一面，首次翻面时再加载另一面；已加载的图片继续复用浏览器缓存。
