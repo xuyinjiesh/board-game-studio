@@ -8,6 +8,7 @@ const loaders={
   friday:()=>import('./games/friday.js').then(module=>({game:module.friday})),
   grove:()=>import('./games/grove.js').then(module=>({game:module.grove,assets:module.builtinAssets})),
   'iron-helm':()=>import('./games/iron-helm.js').then(module=>({game:module.ironHelm})),
+  'kingdom-legacy':()=>import('./games/kingdom-legacy.js').then(module=>({game:module.kingdomLegacy})),
   'pocket-paladin':()=>import('./games/pocket-paladin.js').then(module=>({game:module.pocketPaladin})),
   'for-northwood':()=>import('./games/for-northwood.js').then(module=>({game:module.northwood})),
   '52-realms':()=>import('./games/52-realms.js').then(module=>({game:module.realms})),

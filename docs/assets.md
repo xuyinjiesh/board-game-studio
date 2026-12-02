@@ -16,6 +16,20 @@
 
 各游戏的素材提取与规则来源另见[游戏文档](README.md#游戏文档)。
 
+## 王国兴亡录
+
+卡牌、贴纸和中文规则的来源是用户提供的本地《【繁中图包】传承类solo游戏 王国兴亡录》；牌图位于包内 `Mods/Images`，正背面的配对依据包内 `Mods/Workshop/WGXWL.json`（Tabletop Simulator 存档 v13.3）。繁中规则书署名为中文翻译 KK、排版冰山、校对猴仔／賈晨。繁中扫描与[官方英文规则第二版](https://fryxgames.se/wp-content/uploads/2023/12/FK-Rules-2nd-edition.pdf)并非同一版规则；另见 [FryxGames 发行页](https://fryxgames.se/product/kingdom-legacy-feudal-kingdom/)。
+
+提取范围包括 #00–#139 的双面组件（#00 引导牌、#139 无印刷编号的尾挡）、两页规则图（`rules-01.webp` 和 `rules-02.webp`）、贴纸 1–8、10、11、13K、16，以及 X1、X2 辅助标记。#136–#138 为盒内可选扩展；扩展流程不自动执行。#69 以 TTS 存档中替代状态 1 对应的牌面为正面，不沿用默认翻面状态。未提取盒绘、盒面计分图及 TTS 教程截图。卡牌批注用于记录贴纸使用，不会修改原图。
+
+如已有可在本地使用的源包，可从项目根目录运行[提取脚本](../scripts/extract-kingdom-legacy.py)（需要 Python 3.10+ 和 Pillow 9.1+）。参数可填源包根目录、`Mods` 或 `Mods/Images`。脚本只读本地源包，不下载图片；图片生成到 `public/assets/kingdom-legacy/`，并写出[卡牌素材清单](../src/games/kingdom-legacy-assets.js)。
+
+```powershell
+python scripts/extract-kingdom-legacy.py '<源包根目录>'
+```
+
+原游戏、美术、规则及翻译的权利归各权利人。繁中图包及其提取图片的公开分发授权未核实，不属于公共组件的 CC0 授权范围。获得权利人许可前，不要将繁中图包、从中提取的卡牌与规则图、贴纸或含这些图片的预览一并公开分发。游玩范围见[王国兴亡录游戏文档](games/kingdom-legacy.md)。
+
 ## 图片加载
 
 作品广场使用 `public/assets/previews/` 下的独立 WebP 缩略图，宽度最多 256 像素；首批封面优先加载，其余延迟加载。游戏桌面与导出存档仍使用原始高清素材。卡牌先加载当前可见的一面，首次翻面时再加载另一面；已加载的图片继续复用浏览器缓存。

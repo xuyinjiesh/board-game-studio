@@ -11,6 +11,7 @@ export const gameCatalog={
   'count-of-nine':{name:'九卡伯爵',tags:['城市建设','资源管理','手牌管理'],ratings:[{...bgg(247778,'九卡伯爵',2.00),url:'https://www.boardgamedir.com/games/247778',indirect:true}],note:'2026-12-02 核对；数值为公开条目转引，单人九卡版。'},
   grove:{name:'果丛',tags:['空间拼放','图案构建'],ratings:[{...bgg(329873,'果丛',1.31),url:'https://boardgameoftheyear.org/game/329873?summary=alltime',indirect:true}]},
   'iron-helm':{name:'铁盔',tags:['地牢探险','风险抉择','资源管理'],ratings:[bgg(273264,'铁盔',2.05)]},
+  'kingdom-legacy':{name:'王国兴亡录',tags:['牌库构筑','资源管理','传承战役'],ratings:[{...bgg(415776,'王国兴亡录',2.26),url:'https://allboardgames.com/games/kingdom-legacy-feudal-kingdom',indirect:true}],note:'2026-12-02 核对；复杂度为 BGG 社区评分转引。完整战役约六小时，可分轮游玩。'},
   'pocket-paladin':{name:'口袋骑士',tags:['地图探索','角色成长','资源规划'],ratings:[bgg(444915,'口袋骑士',4.00)],note:'社区评价较少，分数仅供参考。'},
   'for-northwood':{name:'为了北境森林',tags:['单人吃墩','手牌管理'],ratings:[bgg(334590,'为了北境森林',1.85)]},
   '52-realms':{name:'52王国',tags:['地牢探险','手牌管理'],ratings:[bgg(432250,'52王国',1.92)]},
