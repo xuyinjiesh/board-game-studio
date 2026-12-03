@@ -1,40 +1,63 @@
-#app[data-game="one-deck-dungeon"][data-mode] #game-controls {
-  top: auto; bottom: 18px; max-width: calc(100% - 280px);
-}
-.odd-toolbar {
-  display: grid; gap: 6px; padding: 9px 13px; color: #f7ebd8;
-  background: #20212bf5; border: 1px solid #b6915d80; border-radius: 10px;
-  box-shadow: 0 6px 22px #0006; backdrop-filter: blur(12px); font-size: 12px;
-}
-.odd-toolbar-main,.odd-toolbar-actions,.odd-dialog-actions {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 9px;
-}
-.odd-toolbar-main strong { color: #f2cb86; }
-.odd-toolbar-vitals { color: #e9c2c8; text-align: center; font-variant-numeric: tabular-nums; }
-.odd-toolbar button,.odd-dialog-actions button,.odd-dialog-actions a {
-  border: 1px solid #b69a6f70; border-radius: 5px; padding: 6px 10px; color: inherit;
-}
-.odd-toolbar button:hover:not(:disabled) { color: #fff0ce; background: #92754940; }
-.odd-toolbar-actions:empty { display: none; }
-.odd-toolbar-vitals button { margin-left: 9px; }
-.odd-counters { display: grid; gap: 7px; }
-.odd-counters>div { display: grid; grid-template-columns: minmax(0,1fr) 34px 40px 34px; gap: 5px; align-items: center; padding: 7px; border-bottom: 1px solid #d8ddcf; }
-.odd-counters strong { text-align: center; font-variant-numeric: tabular-nums; }
-.odd-counters button { height: 32px; border: 1px solid #acb69f; border-radius: 5px; background: #eaf0e5; }
-.odd-dialog-actions { justify-content: flex-start; margin-top: 14px; }
+.odd-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin-top: 14px; }
+.odd-dialog-actions button,.odd-dialog-actions a { border: 1px solid #b69a6f70; border-radius: 5px; padding: 6px 10px; }
 .odd-dialog-actions button,.odd-dialog-actions a { background: #eaf0e5; color: #3d5436; font-size: 13px; }
-.odd-opening>div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; margin: 15px 0; }
-.odd-opening label { display: grid; gap: 7px; color: #4a563d; font-size: 13px; }
-.odd-opening select { width: 100%; min-height: 38px; padding: 6px 8px; border: 1px solid #c9d3bf; border-radius: 6px; background: #f5f7ee; color: #263927; }
-#app[data-mode] .scene[data-game="one-deck-dungeon"] .odd-zone {
-  display: block; pointer-events: none; padding: 12px 16px; text-align: left;
-  border: 1px solid #b494675e; border-radius: 12px; background: #1d1c246b; color: #edd3a7;
+.odd-opening-steps ol {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
+  list-style: none; margin: 14px 0 0; padding: 0;
 }
-.odd-zone>span { font-size: 18px; font-weight: 650; letter-spacing: .07em; }
-.odd-zone>small { display: block; font-size: 13px; color: #d7c9b7; margin-top: 3px; }
+.odd-opening-steps li {
+  display: grid; align-items: stretch; min-height: 46px;
+  border-bottom: 2px solid currentColor; font-size: 12px;
+}
+.odd-opening-steps li:has(>span):not([aria-current]) { opacity: .6; }
+.odd-opening-steps li[aria-current] { border-color: #b89152; font-weight: 700; }
+.odd-opening-steps li>span,.odd-opening-steps button { display: grid; align-content: center; padding: 5px 8px; text-align: left; }
+.odd-opening-steps button:hover { background: #9275491c; color: inherit; }
+.odd-opening-steps small,.odd-opening-card small { font-size: 11px; font-weight: 500; }
+#modal-content>.odd-opening-title { margin-bottom: 7px; }
+.odd-opening-lead { margin-bottom: 16px; font-size: 13px; }
+.odd-opening-grid {
+  display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px;
+}
+.odd-opening-grid--decks { grid-template-columns: repeat(2,minmax(0,310px)); }
+.odd-opening-card {
+  display: grid; align-content: start; justify-items: center; gap: 5px;
+  padding: 7px 7px 9px; border: 1px solid #a98a5c61; border-radius: 9px;
+  background: #9275490d; text-align: center;
+}
+.odd-opening-card:hover:not(:disabled),.odd-opening-card:focus-visible {
+  border-color: #b89152; background: #92754926; color: inherit;
+}
+.odd-opening-card strong { font-size: 13px; line-height: 1.35; }
+.odd-opening-card small { opacity: .78; }
+.odd-opening-art {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; margin-bottom: 3px;
+}
+.odd-opening-art img { display: block; width: 100%; border-radius: 5px; object-fit: contain; }
+.odd-opening-grid--dungeons img { aspect-ratio: 200/142; }
+.odd-opening-grid--heroes img { max-width: 110px; aspect-ratio: 139/200; }
+.odd-opening-grid--decks .odd-opening-art { aspect-ratio: 2.65; }
+.odd-opening-grid--decks img { width: calc((100% - 5px) / 2); aspect-ratio: 200/142; }
+#app[data-game="one-deck-dungeon"][data-mode="play"] .table-viewport[data-theme="forest"] {
+  background-color: #284735;
+  background-image:
+    radial-gradient(ellipse at 42% 45%,#93a06b35,transparent 68%),
+    repeating-linear-gradient(116deg,#bfc88f08 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(25deg,#14261e45 0 1px,transparent 1px 3px);
+}
+#app[data-mode] .scene[data-game="one-deck-dungeon"] .odd-zone {
+  display: block; pointer-events: none; padding: 10px 13px; text-align: left;
+  border: 1px solid #c8c99b59; border-radius: 12px; background: #13251c38; color: #eddfb8;
+}
+.odd-zone>span { font-size: 19px; font-weight: 650; }
+.odd-zone>small { display: block; font-size: 15px; color: #d8e0c7; margin-top: 3px; }
+.odd-zone>:empty { display: none; }
+#app[data-mode] .scene[data-game="one-deck-dungeon"] .odd-reference-slot {
+  display: grid; place-items: center; padding: 0; border-style: dashed; background: #31263444;
+}
 #app[data-game="one-deck-dungeon"][data-mode="play"] .fixed-position .pile-label {
   display: block; top: calc(100% + 18px); left: 50%; width: max-content; max-width: 160%;
-  transform: translateX(-50%); text-align: center; color: #f2e4cf; font-size: 14px; text-shadow: 0 1px 3px #101118;
+  transform: translateX(-50%); text-align: center; color: #f2e4cf; font-size: 16px; text-shadow: 0 1px 3px #101118;
 }
 #app[data-game="one-deck-dungeon"][data-mode="play"] .fixed-position:not(:has(.deck-count)) .pile-label { top: calc(100% + 6px); }
 #app[data-game="one-deck-dungeon"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-guide {
@@ -44,10 +67,48 @@
   top: 50%; width: 90%; transform: translate(-50%,-50%);
 }
 #app[data-game="one-deck-dungeon"][data-mode="play"] .fixed-position:has(.empty-pile) .deck-count { display: none; }
-.odd-marker-value { font-variant-numeric: tabular-nums; font-weight: 700; }
-@media(max-width: 760px) {
-  #app[data-game="one-deck-dungeon"][data-mode] #game-controls { bottom: 49px; max-width: calc(100% - 22px); }
-  .odd-toolbar { gap: 4px; padding: 6px 8px; font-size: 11px; }
-  .odd-toolbar button { padding: 5px 7px; }
+.deck-spread { position: absolute; inset: 0; pointer-events: none; }
+.deck-spread>span { position: absolute; inset: 0; border: 1px solid #ded7b4; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px #11221998; }
+.deck-spread img { display: block; width: 100%; height: 100%; object-fit: fill; }
+#app[data-game="one-deck-dungeon"][data-mode="play"] .spread-pile:has(.empty-pile) .deck-top {
+  background: #13291eb8; border-color: #c8c99b75;
 }
-@media(max-width: 440px) { .odd-opening>div { grid-template-columns: minmax(0,1fr); } }
+#app[data-game="one-deck-dungeon"][data-mode="play"] .spread-pile.fixed-position .pile-label {
+  top: auto; bottom: 7px; left: 50%; width: max-content; transform: translateX(-50%);
+  padding: 1px 6px; border-radius: 4px; color: #fff4cc; background: #13291edb;
+}
+#app[data-game="one-deck-dungeon"][data-mode="play"] .spread-pile .deck-count { display: none; }
+#app[data-game="one-deck-dungeon"][data-mode="play"] .spread-pile:not(:has(.empty-pile)) .pile-label { bottom: -25px; }
+#app[data-game="one-deck-dungeon"][data-mode="play"] .spread-pile[data-game-role="item-1"]:has(.empty-pile) .pile-label {
+  top: 50%; bottom: auto; left: 7%; padding: 0; background: transparent; writing-mode: vertical-rl;
+  transform: translate(-50%,-50%);
+}
+#app[data-game="one-deck-dungeon"][data-mode="play"] .spread-pile[data-game-role="xp"]:has(.empty-pile) .pile-label {
+  top: 5%; bottom: auto; left: 50%; padding: 0; background: transparent; writing-mode: vertical-rl;
+  transform: translate(-50%,-50%) rotate(-90deg);
+}
+#app[data-game="one-deck-dungeon"][data-mode="play"] .spread-pile:is([data-game-role="item-1"],[data-game-role="xp"]):not(:has(.empty-pile)) .pile-label { display: none; }
+#app[data-game="one-deck-dungeon"][data-mode="play"] .fixed-position:is([data-game-role="hero-1"],[data-game-role="level"],[data-game-role="dungeon"]):not(:has(.empty-pile)) .pile-label,
+#app[data-game="one-deck-dungeon"][data-mode="play"] .fixed-position[data-game-role="level"] .deck-count { display: none; }
+#app .table-object.token[data-asset-group="dungeon-marker"] .token-body {
+  background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+}
+#app .table-object.token[data-asset-group="dungeon-marker"] img {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 2px 2px #1119);
+}
+#app .table-object.card[data-game-role="reference-cover"] .card-lift { transform: none; }
+#card-snap-preview.dice-alignment {
+  border: 2px dashed #ffe2a3; border-radius: 5px; background: #ffdb8e32;
+  box-shadow: 0 0 0 2px #263125b3;
+}
+#card-snap-preview.dice-alignment>span { display: none; }
+@media(max-width: 760px) {
+  .odd-opening-grid:not(.odd-opening-grid--decks) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media(max-width: 520px) {
+  .odd-opening-steps ol { gap: 4px; }
+  .odd-opening-steps li>span,.odd-opening-steps button { padding-inline: 3px; }
+  .odd-opening-grid:not(.odd-opening-grid--decks) { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+  .odd-opening-card { padding-inline: 4px; }
+}

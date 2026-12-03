@@ -175,6 +175,19 @@ export const oneDeckDungeonAssets = [
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
   },
   {
+    "id": "odd-base-dungeon-dragons-cave-table",
+    "type": "card",
+    "name": "龙穴",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "base",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-base-dungeon-dragons-cave-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-base-dungeon-dragons-cave-boss.webp",
+    "dungeonId": "odd-base-dungeon-dragons-cave"
+  },
+  {
     "id": "odd-base-dungeon-hydras-reef",
     "type": "card",
     "name": "九头蛇矿洞",
@@ -214,6 +227,19 @@ export const oneDeckDungeonAssets = [
     "height": 142,
     "front": "/assets/one-deck-dungeon/odd-base-dungeon-hydras-reef-floor-3.webp",
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
+  },
+  {
+    "id": "odd-base-dungeon-hydras-reef-table",
+    "type": "card",
+    "name": "九头蛇矿洞",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "base",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-base-dungeon-hydras-reef-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-base-dungeon-hydras-reef-boss.webp",
+    "dungeonId": "odd-base-dungeon-hydras-reef"
   },
   {
     "id": "odd-base-dungeon-yetis-cavern",
@@ -257,6 +283,19 @@ export const oneDeckDungeonAssets = [
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
   },
   {
+    "id": "odd-base-dungeon-yetis-cavern-table",
+    "type": "card",
+    "name": "雪人洞穴",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "base",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-base-dungeon-yetis-cavern-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-base-dungeon-yetis-cavern-boss.webp",
+    "dungeonId": "odd-base-dungeon-yetis-cavern"
+  },
+  {
     "id": "odd-base-dungeon-lichs-tomb",
     "type": "card",
     "name": "巫妖墓穴",
@@ -296,6 +335,19 @@ export const oneDeckDungeonAssets = [
     "height": 142,
     "front": "/assets/one-deck-dungeon/odd-base-dungeon-lichs-tomb-floor-3.webp",
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
+  },
+  {
+    "id": "odd-base-dungeon-lichs-tomb-table",
+    "type": "card",
+    "name": "巫妖墓穴",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "base",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-base-dungeon-lichs-tomb-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-base-dungeon-lichs-tomb-boss.webp",
+    "dungeonId": "odd-base-dungeon-lichs-tomb"
   },
   {
     "id": "odd-base-dungeon-minotaurs-maze",
@@ -339,6 +391,19 @@ export const oneDeckDungeonAssets = [
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
   },
   {
+    "id": "odd-base-dungeon-minotaurs-maze-table",
+    "type": "card",
+    "name": "米诺陶的迷宫",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "base",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-base-dungeon-minotaurs-maze-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-base-dungeon-minotaurs-maze-boss.webp",
+    "dungeonId": "odd-base-dungeon-minotaurs-maze"
+  },
+  {
     "id": "odd-forest-dungeon-the-mudlands",
     "type": "card",
     "name": "泥岸地",
@@ -378,6 +443,19 @@ export const oneDeckDungeonAssets = [
     "height": 142,
     "front": "/assets/one-deck-dungeon/odd-forest-dungeon-the-mudlands-floor-3.webp",
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
+  },
+  {
+    "id": "odd-forest-dungeon-the-mudlands-table",
+    "type": "card",
+    "name": "泥岸地",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "forest",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-forest-dungeon-the-mudlands-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-forest-dungeon-the-mudlands-boss.webp",
+    "dungeonId": "odd-forest-dungeon-the-mudlands"
   },
   {
     "id": "odd-forest-dungeon-realm-of-venom",
@@ -421,6 +499,19 @@ export const oneDeckDungeonAssets = [
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
   },
   {
+    "id": "odd-forest-dungeon-realm-of-venom-table",
+    "type": "card",
+    "name": "毒液国度",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "forest",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-forest-dungeon-realm-of-venom-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-forest-dungeon-realm-of-venom-boss.webp",
+    "dungeonId": "odd-forest-dungeon-realm-of-venom"
+  },
+  {
     "id": "odd-forest-dungeon-the-vile-roots",
     "type": "card",
     "name": "邪恶根须",
@@ -460,6 +551,19 @@ export const oneDeckDungeonAssets = [
     "height": 142,
     "front": "/assets/one-deck-dungeon/odd-forest-dungeon-the-vile-roots-floor-3.webp",
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
+  },
+  {
+    "id": "odd-forest-dungeon-the-vile-roots-table",
+    "type": "card",
+    "name": "邪恶根须",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "forest",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-forest-dungeon-the-vile-roots-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-forest-dungeon-the-vile-roots-boss.webp",
+    "dungeonId": "odd-forest-dungeon-the-vile-roots"
   },
   {
     "id": "odd-forest-dungeon-lair-of-indrax",
@@ -503,6 +607,19 @@ export const oneDeckDungeonAssets = [
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
   },
   {
+    "id": "odd-forest-dungeon-lair-of-indrax-table",
+    "type": "card",
+    "name": "毒龙巢穴",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "forest",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-forest-dungeon-lair-of-indrax-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-forest-dungeon-lair-of-indrax-boss.webp",
+    "dungeonId": "odd-forest-dungeon-lair-of-indrax"
+  },
+  {
     "id": "odd-forest-dungeon-smoldering-ruins",
     "type": "card",
     "name": "闷烧废墟",
@@ -544,6 +661,19 @@ export const oneDeckDungeonAssets = [
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
   },
   {
+    "id": "odd-forest-dungeon-smoldering-ruins-table",
+    "type": "card",
+    "name": "闷烧废墟",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "forest",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-forest-dungeon-smoldering-ruins-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-forest-dungeon-smoldering-ruins-boss.webp",
+    "dungeonId": "odd-forest-dungeon-smoldering-ruins"
+  },
+  {
     "id": "odd-promo-dungeon-phoenixs-den",
     "type": "card",
     "name": "凤凰之巢",
@@ -583,6 +713,19 @@ export const oneDeckDungeonAssets = [
     "height": 142,
     "front": "/assets/one-deck-dungeon/odd-promo-dungeon-phoenixs-den-floor-3.webp",
     "back": "/assets/one-deck-dungeon/odd-dungeon-back.webp"
+  },
+  {
+    "id": "odd-promo-dungeon-phoenixs-den-table",
+    "type": "card",
+    "name": "凤凰之巢",
+    "group": "dungeon-table",
+    "groupLabel": "完整地城",
+    "setId": "promo",
+    "width": 200,
+    "height": 142,
+    "front": "/assets/one-deck-dungeon/odd-promo-dungeon-phoenixs-den-floor-3.webp",
+    "back": "/assets/one-deck-dungeon/odd-promo-dungeon-phoenixs-den-boss.webp",
+    "dungeonId": "odd-promo-dungeon-phoenixs-den"
   },
   {
     "id": "odd-base-encounter-01",
@@ -2041,5 +2184,65 @@ export const oneDeckDungeonAssets = [
     "height": 142,
     "front": "/assets/one-deck-dungeon/odd-basic-skill-luck.webp",
     "back": "/assets/one-deck-dungeon/odd-basic-skill-back.webp"
+  },
+  {
+    "id": "odd-marker-potion",
+    "type": "token",
+    "name": "药剂",
+    "group": "dungeon-marker",
+    "groupLabel": "地城标记",
+    "setId": "base",
+    "width": 159,
+    "height": 200,
+    "front": "/assets/one-deck-dungeon/odd-marker-potion.webp",
+    "back": "/assets/one-deck-dungeon/odd-marker-potion.webp"
+  },
+  {
+    "id": "odd-marker-stairs",
+    "type": "token",
+    "name": "时间",
+    "group": "dungeon-marker",
+    "groupLabel": "地城标记",
+    "setId": "base",
+    "width": 147,
+    "height": 200,
+    "front": "/assets/one-deck-dungeon/odd-marker-stairs.webp",
+    "back": "/assets/one-deck-dungeon/odd-marker-stairs.webp"
+  },
+  {
+    "id": "odd-marker-poison-1",
+    "type": "token",
+    "name": "中毒",
+    "group": "dungeon-marker",
+    "groupLabel": "地城标记",
+    "setId": "forest",
+    "width": 103,
+    "height": 200,
+    "front": "/assets/one-deck-dungeon/odd-marker-poison-1.webp",
+    "back": "/assets/one-deck-dungeon/odd-marker-poison-1.webp"
+  },
+  {
+    "id": "odd-marker-wounds-1",
+    "type": "token",
+    "name": "英雄伤害",
+    "group": "dungeon-marker",
+    "groupLabel": "地城标记",
+    "setId": "base",
+    "width": 151,
+    "height": 200,
+    "front": "/assets/one-deck-dungeon/odd-marker-wounds-1.webp",
+    "back": "/assets/one-deck-dungeon/odd-marker-wounds-1.webp"
+  },
+  {
+    "id": "odd-marker-boss",
+    "type": "token",
+    "name": "首领伤害",
+    "group": "dungeon-marker",
+    "groupLabel": "地城标记",
+    "setId": "base",
+    "width": 200,
+    "height": 199,
+    "front": "/assets/one-deck-dungeon/odd-marker-boss.webp",
+    "back": "/assets/one-deck-dungeon/odd-marker-boss.webp"
   }
 ];

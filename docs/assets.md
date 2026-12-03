@@ -36,6 +36,8 @@ python scripts/extract-kingdom-legacy.py '<源包根目录>'
 
 游戏由 Chris Cieslik 设计，Asmadi Games 发行。游玩模块使用基础版与《暗影森林》的桌面组件，以及推广英雄卡莲娜（Caliana）和推广地城凤凰之巢（Phoenix's Den），不收录《深渊》或四人流程。规则出处及游玩范围见[迷你地下城游戏文档](games/one-deck-dungeon.md)。
 
+伤害、药剂、中毒、时间和首领伤害标记取自同一 TTS 存档中各标记袋的贴图，保留透明轮廓。用于手动遮盖的地城牌复用素材包的第三层牌面和首领背面，回合参考牌沿用包内原图。
+
 如已有可在本地使用的源包，可从项目根目录运行[提取脚本](../scripts/extract-one-deck-dungeon.py)，指定源包根目录或包内的 `Mods` 目录。加 `--check` 可核对已生成的文件。
 
 ```powershell

@@ -27,6 +27,7 @@ ASSET_URL = '/assets/one-deck-dungeon/'
 
 LABELS = {
     'dungeon': '地城 / 首领', 'dungeon-floor': '地城楼层', 'hero': '英雄',
+    'dungeon-table': '完整地城', 'dungeon-marker': '地城标记',
     'encounter': '遭遇', 'level': '等级', 'stairs': '楼梯', 'reference': '参考',
     'basic-skill': '基础技能', 'basic-potion': '基础药剂', 'campaign': '战役',
 }
@@ -70,6 +71,13 @@ ENCOUNTERS = {
 POTIONS = [('Aid', '援助'), ('Antidote', '解毒剂'), ('Experience', '经验'), ('Imagination', '想象力')]
 SKILLS = [('True Strike', '真实打击'), ('Precision', '精准'), ('Force Bolt', '力场箭'), ('Ingenuity', '精巧'),
           ('Double Strike', '双重打击'), ('Recovery', '恢复'), ('Piercing Bolt', '穿刺暴击'), ('Luck', '幸运')]
+MARKERS = [
+    ('potion', '药剂', 'Potions (shared by the heroes)'),
+    ('stairs', '时间', 'Time (placed on the stairs)'),
+    ('poison-1', '中毒', 'Poison (dealt to the heroes)'),
+    ('wounds-1', '英雄伤害', 'Wounds (dealt to the heroes)'),
+    ('boss', '首领伤害', 'Damage (dealt to the boss)'),
+]
 
 
 def require(condition, message):
@@ -177,7 +185,7 @@ class Extractor:
             self.face_urls[face] = ASSET_URL + filename
         return self.face_urls[face]
 
-    def add(self, key, name, group, set_id, faces, *, back_key=None, **extra):
+    def add(self, key, name, group, set_id, faces, *, back_key=None, asset_type='card', **extra):
         front, back = faces
         w, h = front.size
         if back is not None:
@@ -185,7 +193,7 @@ class Extractor:
             require(abs(w / h - bw / bh) < 0.02, f'Front and back proportions differ for {key}')
         scale = 200 / max(w, h)
         self.assets.append(dict(
-            id=key, type='card', name=name, group=group, groupLabel=LABELS[group], setId=set_id,
+            id=key, type=asset_type, name=name, group=group, groupLabel=LABELS[group], setId=set_id,
             width=round(w * scale), height=round(h * scale),
             front=self.image_url(front, key), back=self.image_url(back, back_key or f'{key}-back'), **extra,
         ))
@@ -213,6 +221,8 @@ class Extractor:
                 for n in (2, 3):
                     self.add(floor_ids[n - 1], f'{name} · 第 {n} 层', 'dungeon-floor', set_id,
                              self.card(states[str(n)]), back_key='odd-dungeon-back')
+                self.add(f'{key}-table', name, 'dungeon-table', set_id,
+                         (self.card(states['3'])[0], self.card(states['4'])[0]), dungeonId=key)
 
         mixed = self.lookup('dungeon cards (mixed game)')
         mixed_cards = mixed['ContainedObjects']
@@ -265,6 +275,11 @@ class Extractor:
                     f'Expected four identical basic skills: {nickname}')
             self.add(f'odd-basic-skill-{slug(nickname)}', name, 'basic-skill', 'base',
                      self.card(cards[0], deck), back_key='odd-basic-skill-back')
+        for key, name, nickname in MARKERS:
+            token = self.lookup(nickname)['ContainedObjects'][0]
+            front, _ = self.tile(token)
+            self.add(f'odd-marker-{key}', name, 'dungeon-marker', 'forest' if key == 'poison-1' else 'base',
+                     (front, front), asset_type='token')
         self.validate()
 
     def validate(self):
@@ -290,8 +305,9 @@ class Extractor:
         require(Counter(a['group'] for a in self.assets) == {
             'encounter': 88, 'hero': 11, 'dungeon': 11, 'dungeon-floor': 22, 'level': 8,
             'stairs': 2, 'reference': 2, 'basic-potion': 4, 'basic-skill': 8, 'campaign': 1,
+            'dungeon-table': 11, 'dungeon-marker': 5,
         }, 'Unexpected asset totals')
-        require(len(self.exports) == 192, 'Expected 192 unique image crops/tiles, including shared card backs')
+        require(len(self.exports) == 197, 'Expected 197 unique images, including shared card backs and markers')
 
     def render(self):
         by_image = defaultdict(list)

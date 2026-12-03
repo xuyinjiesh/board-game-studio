@@ -100,7 +100,21 @@ function dieVisual(o){const image=sharedDieImage(o.skin,o.value)||game()?.dieIma
 function dieHTML(o){return `<div class="die-face ${sharedDieImage(o.skin,o.value)?'shared-die-face':''}" aria-hidden="true">${dieVisual(o)}</div>`;}
 function tokenSVG(kind,o){const shared=sharedToken(kind);if(shared)return `<img class="shared-token-image" src="${assetUrl(shared.image)}" alt="" draggable="false">${Number.isFinite(o?.value)?`<span class="shared-token-value">${o.value}</span>`:''}`;return game()?.tokens?.some(t=>t.kind===kind)?assetHTML(game().tokenIcon(kind,o)):`<span class="disc-star">${Number.isFinite(o?.value)?o.value:'✦'}</span>`;}
 function tokenFace(o){if(o.kind==='custom'){const image=texture(o.assetId,o.faceUp!==false);return image?cardFace(image,o.faceUp===false):'<span class="token-back" aria-label="背面">●</span>';}return o.faceUp===false?'<span class="token-back" aria-label="背面">●</span>':tokenSVG(o.kind,o);}
-function nodeSignature(o){return JSON.stringify([o.type,o.skin,o.assetId,o.cards?.length,o.cards?.at(-1),o.faces,o.kind,o.name,o.maxCards,o.fixedPosition,o.type==='token'?[o.value,o.faceUp]:null,o.type==='deal'?[o.sourceKey,o.count,o.layout,o.spacing]:null,game()?.objectSignature?.(o),state.mode]);}
+function nodeSignature(o,spread){return JSON.stringify([o.type,o.skin,o.assetId,o.cards?.length,o.cards?.at(-1),o.faces,o.kind,o.name,o.maxCards,o.fixedPosition,o.type==='token'?[o.value,o.faceUp]:null,o.type==='deal'?[o.sourceKey,o.count,o.layout,o.spacing]:null,spread?[spread,o.rotation,o.cards,o.cardFaces,o.faceUp]:null,game()?.objectSignature?.(o),state.mode]);}
+function deckLayersHTML(o,spread){
+  if(spread){
+    const cards=deckEntries(o).slice(-7,-1);
+    // Spread direction is in table coordinates, while children sit in the rotated pile.
+    const angle=o.rotation*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
+    const dx=spread.x*cos+spread.y*sin,dy=-spread.x*sin+spread.y*cos;
+    return `<div class="deck-spread" aria-hidden="true">${cards.map(({assetId,faceUp},i)=>{
+      const offset=(cards.length-i)*spread.step;
+      return `<span style="transform:translate(${(dx*offset).toFixed(3)}px,${(dy*offset).toFixed(3)}px)">${cardArt(assetId,faceUp)}</span>`;
+    }).join('')}</div>`;
+  }
+  const layers=Array.from({length:Math.min(6,o.cards.length)},(_,i)=>`<div class="deck-layer" style="--layer:${i};--phase:${((i*7)%5-2)*state.settings.scatter/3}deg"></div>`).join('');
+  return `<div class="deck-layers">${layers}</div>`;
+}
 function syncObjects(){
   const focusedHand=handObjects.contains(document.activeElement)?document.activeElement:null;
   handView.hidden=state.mode!=='play'||!state.handZone||!!state.awaitingOpening;
@@ -116,10 +130,11 @@ function syncObjects(){
     let node=objectNodes.get(o.id);if(!node){node=document.createElement('div');node.dataset.id=o.id;node.tabIndex=0;node.setAttribute('role','button');objects.append(node);objectNodes.set(o.id,node);}
     const held=state.mode==='play'&&isHandCard(state,o),parent=held?handObjects:floatingHandCard(o)?handDragLayer:objects;
     if(node.parentNode!==parent)parent.append(node);
-    const signature=nodeSignature(o);
+    const spread=o.type==='deck'?game()?.deckSpread?.(state,o):null;
+    const signature=nodeSignature(o,spread);
     if(node.dataset.signature!==signature){
       if(o.type==='card')node.innerHTML=`<div class="card-shadow"></div><div class="card-lift"><div class="card-flipper"><div class="card-side card-front">${cardArt(o.assetId,true,{deferred:o.faceUp===false})}</div><div class="card-side card-back">${cardArt(o.assetId,false,{deferred:o.faceUp!==false})}</div></div></div>`;
-      else if(o.type==='deck')node.innerHTML=`<div class="deck-layers">${Array.from({length:Math.min(6,o.cards.length)},(_,i)=>`<div class="deck-layer" style="--layer:${i};--phase:${((i*7)%5-2)*state.settings.scatter/3}deg"></div>`).join('')}</div><div class="deck-top">${o.cards.length?cardArt(o.cards.at(-1),o.faceUp):`<span class="empty-pile">${o.fixedPosition?'':'牌堆已空'}</span>`}</div>${o.maxCards===1?'':`<span class="deck-count">${o.cards.length}</span>`}${o.fixedPosition?`<span class="pile-guide" aria-hidden="true"></span><span class="pile-label" aria-hidden="true">${escape(o.name||'固定牌位')}</span>`:`<span class="deck-caption">${escape(o.name)}</span>`}`;
+      else if(o.type==='deck')node.innerHTML=`${deckLayersHTML(o,spread)}<div class="deck-top">${o.cards.length?cardArt(o.cards.at(-1),o.faceUp):`<span class="empty-pile">${o.fixedPosition?'':'牌堆已空'}</span>`}</div>${o.maxCards===1?'':`<span class="deck-count">${o.cards.length}</span>`}${o.fixedPosition?`<span class="pile-guide" aria-hidden="true"></span><span class="pile-label" aria-hidden="true">${escape(o.name||'固定牌位')}</span>`:`<span class="deck-caption">${escape(o.name)}</span>`}`;
       else if(o.type==='die')node.innerHTML=dieHTML(o);
       else if(o.type==='token')node.innerHTML=`<div class="token-body">${tokenFace(o)}</div>`;
       else if(o.type==='deal'&&o.layout==='deck')node.innerHTML=`<div class="deck-layers"></div><div class="deck-top"><span class="empty-pile"></span></div>${o.maxCards===1?'':`<span class="deck-count">${o.count}</span>`}${o.fixedPosition?`<span class="pile-guide" aria-hidden="true"></span><span class="pile-label" aria-hidden="true">${escape(o.name)}</span>`:`<span class="deck-caption">${escape(o.name)}</span>`}`;
@@ -128,9 +143,10 @@ function syncObjects(){
       node.dataset.signature=signature;
     }
     const {w,h}=dimensions(state,o);
-    node.dataset.gameRole=o.ihRole||'';
+    node.dataset.gameRole=o.ihRole||o.oddRole||'';
     node.dataset.assetGroup=assetFor(state,o.assetId)?.group||'';
     node.className=`table-object ${o.type} ${held?'in-hand':''} ${o.type==='deal'&&o.layout==='deck'?'deck generated-pile':''} ${o.fixedPosition?'fixed-position':''} ${sharedToken(o.kind)?'shared-token':''} ${o.type==='token'&&o.kind?.startsWith('ih-')?'ih-square-marker':''} ${o.faceUp===false?'face-down':''} ${selected.has(o.id)?'selected':''} ${o.locked?'locked':''} ${drag?.ids?.includes(o.id)?'dragging':''} ${rolling.has(o.id)?'rolling':''}`;
+    if(spread)node.classList.add('spread-pile');
     node.style.cssText=`--x:${o.x}px;--y:${o.y}px;--angle:${o.rotation}deg;--w:${w}px;--h:${h}px;--object-color:${COLORS[o.color]||(/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#b86231')};z-index:${objectLayer(o)};`;
     if(held){const f=handLayouts.get(o.id);node.style.cssText+=`--hand-x:${f.x}px;--hand-y:${f.y}px;--hand-angle:${f.angle}deg;--hand-w:${f.width}px;--hand-h:${f.height}px;z-index:${f.z};`;node.setAttribute('aria-pressed',String(selected.has(o.id)));}else node.removeAttribute('aria-pressed');
     if(o.type==='die')updateDie(node,o);
@@ -860,29 +876,43 @@ viewport.addEventListener('pointermove',e=>{
   }
   const intoHand=updateHandDrop(e);
   if(intoHand){$('#card-snap-preview').hidden=true;edgeGuides.hidden=true;drag.bottomHover?.update(null);return;}
-  updateCardSnapPreview(e.altKey);
+  drag.dropPoint=toWorld(e.clientX,e.clientY);updateCardSnapPreview(e.altKey);
 });
-function planCardDrop(moving,ids,forceMerge){
+function planCardDrop(moving,ids,forceMerge,point,sourceId){
   const provider=game();
+  if(moving?.type==='die'&&!forceMerge){
+    const placement=provider?.dicePlacement?.(state,moving);
+    if(placement)return {placement};
+  }
+  if(provider?.cardDropIntent){
+    const source=state.objects.find(o=>o.id===sourceId);
+    const intent=provider.cardDropIntent(state,moving,{...point,source});
+    if(intent)return intent;
+  }
   return cardDropPlan(state,moving,ids,{
     forceMerge,placementWithoutSnap:provider?.placementWithoutSnap,placementFor:(s,o)=>provider?.cardPlacement?.(s,o,{zoom})
   });
 }
 function updateCardSnapPreview(merge=drag?.alt){
   const preview=$('#card-snap-preview');
-  edgeGuides.hidden=true;preview.classList.remove('edge-alignment');
+  edgeGuides.hidden=true;preview.classList.remove('edge-alignment','dice-alignment');
   if(!drag||drag.kind!=='object'||!drag.moved||drag.ids.length!==1||drag.handIndex!=null){drag?.bottomHover?.update(null);preview.hidden=true;return;}
   drag.alt=!!merge;
   const moving=state.objects.find(o=>o.id===drag.ids[0]);
-  const {placement,target}=planCardDrop(moving,drag.ids,merge);
+  const {placement,target,label}=planCardDrop(moving,drag.ids,merge,drag.dropPoint||moving,drag.deckId);
   drag.snapTargetId=target?.id;
   if(!drag.bottomHover){const current=drag;drag.bottomHover=createDeckBottomHover(()=>{if(drag===current)updateCardSnapPreview();});}
-  drag.bottomHover.update(target?.type==='deck'&&target.maxCards!==1?target.id:null);
+  drag.bottomHover.update(!label&&target?.type==='deck'&&target.maxCards!==1?target.id:null);
   const bottom=!!target&&drag.bottomHover.readyFor(target.id);
   preview.classList.toggle('bottom-drop',bottom);
+  if(placement?.kind==='dice'){
+    const {w,h}=dimensions(state,moving);preview.hidden=false;preview.classList.add('dice-alignment');
+    preview.style.cssText=`--x:${placement.x}px;--y:${placement.y}px;--w:${w}px;--h:${h}px;--angle:${placement.rotation}deg`;
+    return;
+  }
   if(placement?.kind==='edge'){
     const {w,h}=dimensions(state,moving);preview.hidden=false;preview.classList.add('edge-alignment');
-    preview.style.cssText=`--x:${placement.x}px;--y:${placement.y}px;--w:${w}px;--h:${h}px;--angle:${placement.rotation}deg`;
+    preview.style.cssText=`--x:${placement.x}px;--y:${placement.y}px;--w:${placement.width??w}px;--h:${placement.height??h}px;--angle:${placement.rotation}deg`;
     preview.querySelector('span').textContent='松手按边对齐';
     edgeGuides.innerHTML=placement.guides.map(({from,to})=>`<i style="left:${from.x}px;top:${from.y}px;width:${Math.hypot(to.x-from.x,to.y-from.y)}px;transform:rotate(${Math.atan2(to.y-from.y,to.x-from.x)}rad)"></i>`).join('');
     edgeGuides.hidden=false;return;
@@ -890,7 +920,7 @@ function updateCardSnapPreview(merge=drag?.alt){
   preview.hidden=!!placement||!target;if(preview.hidden)return;
   const {w,h}=dimensions(state,target);
   preview.style.cssText=`--x:${target.x}px;--y:${target.y}px;--w:${w}px;--h:${h}px;--angle:${target.rotation}deg`;
-  preview.querySelector('span').textContent=bottom?'松手放到牌堆最下方':target.type==='deck'&&target.maxCards!==1?'松手放到顶部 · 停留片刻可放到底部':target.fixedPosition?'松手放入牌位':target.type==='deck'?'松手加入牌堆':merge?'松手合为牌堆':'松手叠放';
+  preview.querySelector('span').textContent=label||(bottom?'松手放到牌堆最下方':target.type==='deck'&&target.maxCards!==1?'松手放到顶部 · 停留片刻可放到底部':target.fixedPosition?'松手放入牌位':target.type==='deck'?'松手加入牌堆':merge?'松手合为牌堆':'松手叠放');
 }
 function updateMarquee(e){
   const r=viewport.getBoundingClientRect(),left=Math.max(0,Math.min(drag.sx,e.clientX)-r.left),top=Math.max(0,Math.min(drag.sy,e.clientY)-r.top),right=Math.min(r.width,Math.max(drag.sx,e.clientX)-r.left),bottom=Math.min(r.height,Math.max(drag.sy,e.clientY)-r.top);
@@ -927,8 +957,19 @@ function endDrag(e,cancelled=false){
     let didStack=false;
     if(previous.ids.length===1){
       const o=state.objects.find(x=>x.id===previous.ids[0]);
-      const {placement,target}=planCardDrop(o,previous.ids,e.altKey??previous.alt);
-      if(placement){Object.assign(o,{x:placement.x,y:placement.y,rotation:placement.rotation});didStack=true;}
+      const {placement,target,commit}=planCardDrop(o,previous.ids,e.altKey??previous.alt,toWorld(e.clientX,e.clientY),previous.deckId);
+      if(commit){
+        try{
+          const message=commit();
+          selected=new Set([target.id]);didStack=true;
+          if(message)notify(message);
+        }catch(error){state=historyCodec.restore(history.pop());selected.clear();render();gameError(error);return;}
+      }
+      else if(placement){
+        Object.assign(o,{x:placement.x,y:placement.y,rotation:placement.rotation});
+        for(const key of ['z','width','height'])if(Number.isFinite(placement[key]))o[key]=placement[key];
+        didStack=true;
+      }
       else if(target&&snapCardOnto(state,o,target,{position:target.id===bottomTargetId?'bottom':'top'})){
         if(target.type==='deck'){selected=new Set([target.id]);if(target.id===bottomTargetId)notify('已放到牌堆最下方');}
         else if(e.altKey??previous.alt){const d=mergeCards(state,[target.id,o.id]);if(d)selected=new Set([d.id]);}
