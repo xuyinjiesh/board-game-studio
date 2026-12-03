@@ -303,7 +303,7 @@ const baseHeroes=tinHelmHeroes.filter(a=>!a.bonus);
 const profileIdFor=(race,job)=>`th-${race.race}-${job.job}`;
 const baseProfileIds=new Set(baseHeroes.flatMap(race=>baseHeroes.filter(job=>job!==race).map(job=>profileIdFor(race,job))));
 
-export function tinHelmOpeningHTML(s,step=''){
+export function tinHelmOpeningHTML(s,step='',random=Math.random){
   const [edition,raceId]=step.split(':');
   const expanded=edition==='expanded';
   if(edition!=='base'&&!expanded){
@@ -321,7 +321,9 @@ export function tinHelmOpeningHTML(s,step=''){
       ${saved.length?`<details class="th-saved-openings"><summary>已保存的自选开局</summary>${openingChoicesHTML({...s,setupProfiles:saved})}</details>`:''}`;
   }
   const editionLabel=expanded?'扩展地城 · 16 张牌':'基础地城 · 12 张牌';
-  const race=tinHelmHeroes.find(a=>a.race===raceId);
+  const race=raceId==='random'
+    ? tinHelmHeroes[Math.floor(random()*tinHelmHeroes.length)]
+    : tinHelmHeroes.find(a=>a.race===raceId);
   if(race){
     const jobs=tinHelmHeroes.filter(job=>job!==race).map(job=>`
       <button class="th-opening-card" name="job" value="${job.job}" type="submit">
@@ -335,7 +337,13 @@ export function tinHelmOpeningHTML(s,step=''){
       <form data-configure-opening>
         <input type="hidden" name="race" value="${race.race}">
         ${expanded?'<input type="hidden" name="bonusRooms" value="on">':''}
-        <div class="th-opening-grid">${jobs}</div>
+        <div class="th-opening-grid">
+          ${jobs}
+          <button class="th-opening-card" type="submit" name="job" value="random">
+            <span class="th-random-card-face" aria-hidden="true">?</span>
+            <strong>随机职业</strong>
+          </button>
+        </div>
       </form>`;
   }
   const races=tinHelmHeroes.map(a=>`
@@ -347,13 +355,23 @@ export function tinHelmOpeningHTML(s,step=''){
   return `<h2 tabindex="-1">选择种族</h2>
     <p class="modal-lead">${editionLabel}。选定种族后，从其他卡的背面选择职业。</p>
     <button class="quiet th-opening-back" type="button" data-opening-step="">← 返回扩展选择</button>
-    <div class="th-opening-grid">${races}</div>`;
+    <div class="th-opening-grid">
+      ${races}
+      <button class="th-opening-card" type="button" data-opening-step="${edition}:random">
+        <span class="th-random-card-face" aria-hidden="true">?</span>
+        <strong>随机种族</strong>
+      </button>
+    </div>`;
 }
 
-export function configureTinHelmOpening(s,form){
+export function configureTinHelmOpening(s,form,random=Math.random){
   const race=tinHelmHeroes.find(a=>a.race===form.get('race'));
-  const job=tinHelmHeroes.find(a=>a.job===form.get('job'));
-  if(!race||!job||race===job)throw new Error('请选择不同卡牌上的种族和职业');
+  const jobs=tinHelmHeroes.filter(job=>job!==race);
+  const jobId=form.get('job');
+  const job=jobId==='random'
+    ? jobs[Math.floor(random()*jobs.length)]
+    : jobs.find(a=>a.job===jobId);
+  if(!race||!job)throw new Error('请选择不同卡牌上的种族和职业');
   const draft=saveEditorDraft(s);
   const extraRooms=form.has('bonusRooms');
   const id=profileIdFor(race,job);

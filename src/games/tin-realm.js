@@ -182,10 +182,11 @@ function prepareSession(s){
   s.tinRealmLayout=3;
 }
 
-function openingFormHTML(_s,step){
-  if(Object.hasOwn(heroes,step)){
-    const race=heroes[step];
-    const jobs=Object.values(heroes).filter(job=>job!==race).map(job=>`
+function openingFormHTML(_s,step,random=Math.random){
+  const roster=Object.values(heroes);
+  const race=step==='random'?roster[Math.floor(random()*roster.length)]:roster.find(hero=>hero.key===step);
+  if(race){
+    const jobs=roster.filter(job=>job!==race).map(job=>`
       <button class="th-opening-card" type="submit" name="job" value="${job.key}">
         <img src="${job.back}" alt="" draggable="false">
         <strong>${job.job}</strong>
@@ -193,19 +194,37 @@ function openingFormHTML(_s,step){
       </button>`).join('');
     return `<h2 tabindex="-1">选择职业</h2><p class="modal-lead">已选${race.race}。职业与种族使用不同的双面卡。</p>
       <button class="quiet th-opening-back" type="button" data-opening-step="">← 返回种族</button>
-      <form data-configure-opening><input type="hidden" name="race" value="${race.key}"><div class="th-opening-grid">${jobs}</div></form>`;
+      <form data-configure-opening>
+        <input type="hidden" name="race" value="${race.key}">
+        <div class="th-opening-grid">
+          ${jobs}
+          <button class="th-opening-card" type="submit" name="job" value="random">
+            <span class="th-random-card-face" aria-hidden="true">?</span>
+            <strong>随机职业</strong>
+          </button>
+        </div>
+      </form>`;
   }
-  const races=Object.values(heroes).map(race=>`
+  const races=roster.map(race=>`
     <button class="th-opening-card" type="button" data-opening-step="${race.key}">
       <img src="${race.front}" alt="" draggable="false">
       <strong>${race.race}</strong>
       <small>生命 ${race.hp} · 能量 ${race.energy} · 食物 ${race.food}</small>
     </button>`).join('');
-  return `<h2 tabindex="-1">选择种族</h2><p class="modal-lead">下一步选择职业，工坊会摆好起始装备并设置属性。</p><div class="th-opening-grid">${races}</div>`;
+  return `<h2 tabindex="-1">选择种族</h2><p class="modal-lead">下一步选择职业，工坊会摆好起始装备并设置属性。</p>
+    <div class="th-opening-grid">
+      ${races}
+      <button class="th-opening-card" type="button" data-opening-step="random">
+        <span class="th-random-card-face" aria-hidden="true">?</span>
+        <strong>随机种族</strong>
+      </button>
+    </div>`;
 }
 
-function configureOpening(s,form){
-  const race=form.get('race'),job=form.get('job');
+function configureOpening(s,form,random=Math.random){
+  const race=form.get('race'),jobChoice=form.get('job');
+  const jobs=Object.keys(heroes).filter(key=>key!==race);
+  const job=jobChoice==='random'?jobs[Math.floor(random()*jobs.length)]:jobChoice;
   if(!Object.hasOwn(heroes,race)||!Object.hasOwn(heroes,job)||race===job)throw new Error('请选择不同卡牌上的种族和职业');
   const knownAssets=new Set(s.assets.map(a=>a.id));
   const mask=maps.map((_,i)=>s.initialSetup?.objects.find(o=>o.trRole===`map-${i}`)?.faceUp===false?'1':'0').join('');

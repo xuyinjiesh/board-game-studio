@@ -69,6 +69,21 @@ test('all race and job pairs set up the correct card faces, equipment and stats 
   }
 });
 
+test('the last option on each opening step randomizes only that choice',()=>{
+  const pending=createPlaySession(createTinRealmSession(),'example:tin-realm');
+  const racePage=tinRealm.openingFormHTML(pending,'');
+  assert.equal([...racePage.matchAll(/data-opening-step="([^"]+)"/g)].at(-1)[1],'random');
+  const jobPage=tinRealm.openingFormHTML(pending,'random',()=>.99);
+  assert.match(jobPage,/已选半羊人/);
+  assert.match(jobPage,/name="race" value="satyr"/);
+  const choices=[...jobPage.matchAll(/name="job" value="([^"]+)"/g)].map(match=>match[1]);
+  assert.deepEqual(choices,['dwarf','caveman','elf','random']);
+  const form=new URLSearchParams({race:'satyr',job:'random'});
+  const s=startOpening(tinRealm.configureOpening(pending,form,()=>.99));
+  assert.deepEqual(deckEntries(role(s,'race')),[{assetId:'tr-hero-satyr',faceUp:true}]);
+  assert.deepEqual(deckEntries(role(s,'job')),[{assetId:'tr-hero-elf',faceUp:false}]);
+});
+
 test('new openings use the Tin Helm-style regions and keep a clear journey area',()=>{
   const s=createTinRealmSession(()=>.5),{zones}=tinRealm.tableLayout(s);
   const journey=zones.find(z=>z.label==='旅途区').box;

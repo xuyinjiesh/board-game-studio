@@ -91,6 +91,11 @@
 #draw-target[hidden]{display:none}#draw-target span{padding:8px 12px;background:#263d30ed;border-radius:6px;font-size:14px;pointer-events:none}#draw-target:focus-visible{outline:3px solid #fff2bc;outline-offset:4px}
 .picking-draw-target,.picking-draw-target .table-object{cursor:crosshair!important}
 
+#opening-card-preview{width:max-content;max-width:calc(100vw - 24px);padding:14px 18px 18px}
+#opening-card-preview .modal-close{top:9px;right:10px}
+#opening-card-preview h2{min-height:25px;margin:0 36px 10px 0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+#opening-card-preview img{display:block;width:auto;height:min(72dvh,760px);max-width:min(84vw,1024px);margin:0 auto;object-fit:contain}
+
 .control-icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex-shrink:0}
 #play-plaza{width:42px;height:42px;min-height:42px;padding:0;align-items:center;justify-content:center}
 @media(max-width:760px){#play-plaza{width:40px;height:40px;min-height:40px;padding:0}}

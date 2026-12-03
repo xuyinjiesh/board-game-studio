@@ -265,7 +265,9 @@ dialog:has(.deck-search-list){width:640px}
 .th-opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}
 .th-opening-card{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 7px 12px;border-radius:8px;border:1px solid #d5d9cd;background:#f9f7ef;text-align:center}
 .th-opening-card:hover{background:#e9ede0;border-color:#8fa081}
-.th-opening-card img{display:block;width:min(100%,132px);aspect-ratio:160/220;object-fit:cover;border-radius:5px;background:#1a211c}
+.th-opening-card img,.th-random-card-face{display:block;width:min(100%,132px);aspect-ratio:160/220;border-radius:5px;background:#1a211c}
+.th-opening-card img{object-fit:cover}
+.th-random-card-face{display:grid;place-items:center;outline:1px solid #8fa081;outline-offset:-6px;color:#f9f7ef;font-family:Georgia,serif;font-size:clamp(32px,8vw,64px);font-weight:700}
 .th-opening-card strong{font-size:14px}.th-opening-card small{font-size:11px;color:#526454}
 .th-edition-grid{margin-top:20px}.th-edition-grid .th-opening-card{justify-content:center;min-height:112px;padding:16px 8px}
 .th-opening-back{margin-bottom:8px}

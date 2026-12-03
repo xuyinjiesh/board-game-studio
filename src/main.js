@@ -1,9 +1,11 @@
 import {createPlaza} from './plaza.js';
 import {projectStore} from './project-store.js';
 import {notify} from './notify.js';
-import {bindModalControls} from './modal-controls.js';
+import {bindModalControls,bindOpeningCardPreview} from './modal-controls.js';
 
-bindModalControls(document.querySelector('#modal'));
+const modal=document.querySelector('#modal');
+bindModalControls(modal);
+bindOpeningCardPreview(modal,document.querySelector('#opening-card-preview'));
 
 let workspace,loading;
 const loadWorkspace=()=>loading??=import('./app.js').then(module=>{
