@@ -24,7 +24,7 @@
 | 铁盔 / Iron Helm | 基础版与可选扩展、冒险和地城牌组选择、多角色开局及规则阅读 |
 | [魔法骑士 / Mage Knight](docs/games/mage-knight.md) | 基础版单人征服、四英雄、随机楔形地图、三昼三夜、虚拟玩家和供应列；中文牌图本地导入，移动与战斗手动结算 |
 | [阿勒农场 / Fields of Arle](docs/games/fields-of-arle.md) | 中文基础版、单人或同桌双人、浅绿与深绿建筑开局；辅助派工、季末盘点和计分表，行动效果手动结算 |
-| [王国兴亡录 / Kingdom Legacy: Feudal Kingdom](docs/games/kingdom-legacy.md) | 基础单人战役、回合与发现辅助、卡牌朝向和批注、王国手记；牌面效果和声望由玩家结算 |
+| [王国兴亡录 / Kingdom Legacy: Feudal Kingdom](docs/games/kingdom-legacy.md) | 单人自由桌面，玩家自行抽牌、翻面、旋转、弃牌、洗牌和发现，支持资源标记与战役记录 |
 | 口袋骑士 / Pocket Paladin | 双面地图、红紫骑士开局、敌人与盟友组件、水晶转盘和规则阅读 |
 | 为了北境森林 / For Northwood! | 65 张双面牌、入门与完整随机开局、独立手牌区、卡牌按边对齐、规则阅读 |
 | 52王国 / 52 Realms: Adventures | 3 张中文地图、6 位角色与 18 种随机开局、52 张扑克牌、轨道标记、创伤和得分统计、规则阅读 |

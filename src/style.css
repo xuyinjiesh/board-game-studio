@@ -238,20 +238,21 @@ dialog:has(.deck-search-list){width:640px}
 @media(max-width:600px){.mr-toolbar{gap:5px;padding:6px}.mr-toolbar button{font-size:11px;padding:6px 8px}.mr-toolbar>span{flex-basis:100%;text-align:center;order:2}}
 
 /* Friday keeps the original Chinese cards on a warm, readable island table. */
-#app[data-game="friday"][data-mode] #game-controls{top:auto;bottom:16px;max-width:calc(100% - 32px)}
-#app[data-mode] .scene[data-game="friday"] .fr-zone{display:block;border:0;text-align:left;color:#f5e6b8}
-.scene[data-game="friday"] .fr-zone>span{font-size:22px;letter-spacing:2px}
-.scene[data-game="friday"] .fr-zone>small{font-size:14px;line-height:1.6;letter-spacing:.3px;opacity:.8}
-.fr-toolbar{display:flex;flex-direction:column;gap:6px;max-width:calc(100vw - 32px);padding:9px 13px;border:1px solid #c7c58255;border-radius:10px;background:#253a24f2;color:#f7edd0;box-shadow:0 5px 25px #0005;backdrop-filter:blur(12px)}
-.fr-toolbar>div{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.fr-toolbar button{padding:7px 11px;border:1px solid #dad39c44;border-radius:5px;background:#ffffff08;color:inherit;font-size:12px}
-.fr-toolbar button:hover{background:#c8d88d22}.fr-toolbar button:disabled{opacity:.4;cursor:default}
-.fr-vitals{font-size:12px;font-variant-numeric:tabular-nums}.fr-vitals i{font-style:normal;color:#d4e8a7;margin:0 9px}.fr-toolbar small{font-size:10px;opacity:.65}
 .fr-token{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff7d8;line-height:1.1;text-shadow:0 1px 2px #0008}.fr-token small{font-size:11px}.fr-token b{font-size:24px}
+.table-game-controls{position:absolute;inset:0;z-index:1000035;pointer-events:none}
+.fr-pile-actions{position:absolute;display:flex;align-items:center;gap:7px;transform:translateX(-50%);white-space:nowrap;color:#fff0c4;font-size:16px}
+.fr-pirate-action{transform:translate(-100%,-50%)}
+.fr-pile-actions button{pointer-events:auto;min-height:38px;min-width:40px;padding:6px 13px;border:1px solid #d9d39c66;border-radius:6px;background:#243b2c;color:#fff6dc;font-size:16px}
+.fr-pile-actions button:is(:hover,:focus-visible){background:#41614c}
+.table-viewport.has-table-backdrop{background-image:linear-gradient(#102b22aa,#102b22b8),var(--table-backdrop);background-position:center;background-size:cover}
+.scene[data-game="friday"] [data-game-role="fr-life"] .token-body{background:none;border:0;box-shadow:none;overflow:visible}
+.fr-life{position:relative;display:grid;place-items:center;width:100%;height:100%;isolation:isolate;color:white;text-shadow:0 1px 3px #071807,1px 0 2px #071807;font-size:24px}
+.fr-life img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1;filter:drop-shadow(0 3px 3px #0a231faa)}
 #app[data-game="friday"][data-mode="play"] .fixed-position .pile-label{display:block;top:calc(100% + 23px);left:50%;width:160%;max-width:none;transform:translateX(-50%) rotate(calc(-1 * var(--angle)));font-size:15px;line-height:1.5;text-align:center;color:#f5e6b8;text-shadow:0 1px 3px #10251d;background:none;border:0}
 #app[data-game="friday"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-guide{display:block;inset:0;border:2px dashed #d9d39c66;border-radius:8px;background:#58683e11}
 #app[data-game="friday"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-label{top:50%;transform:translate(-50%,-50%) rotate(calc(-1 * var(--angle)));width:90%;font-size:17px}
-@media(max-width:600px){.fr-toolbar{padding:6px 8px;gap:4px}.fr-toolbar>div{gap:4px}.fr-toolbar button{font-size:11px;padding:6px 7px}.fr-vitals{flex-basis:100%;text-align:center;order:-1}.fr-toolbar small{display:none}}
+#app[data-game="friday"][data-mode="play"] [data-game-role="phase"] :is(.deck-count,.pile-label){display:none}
+#app[data-game="friday"][data-mode="play"] :is([data-game-role="pirate-1"],[data-game-role="pirate-2"]):not(:has(.empty-pile)) :is(.deck-count,.pile-label){display:none}
 
 /* Section headings shared by Tin Helm and Tin Realm. */
 #app .scene:is([data-game="tin-helm"],[data-game="tin-realm"]) .th-zone{text-align:left;color:#eee5d3;display:flex;align-items:baseline;gap:12px}
@@ -340,3 +341,7 @@ dialog:has(.deck-search-list){width:640px}
 .scene[data-game="tin-realm"] .token-body:has(.tr-meeple){border:2px solid #f5e4be;box-shadow:0 2px 6px #120c08b0}
 .tr-marker,.tr-meeple{display:grid;place-items:center;font-weight:700;color:#fff9eb;font-size:13px;text-shadow:0 1px 3px #000;line-height:1}
 .tr-meeple{font-size:25px;color:#fff3c2}
+
+.large-card{overflow:visible;box-shadow:none;border-radius:0}
+.large-card-art{position:absolute;left:50%;top:50%;overflow:hidden;border-radius:10px;box-shadow:4px 8px 15px #29361f30}
+.large-card-art>img{display:block;width:100%;height:100%;object-fit:contain}

@@ -28,7 +28,7 @@ README 介绍整体功能；详细操作、内部实现、游戏专用行为与�
 - [铁盔 / Iron Helm](games/iron-helm.md)：基础版、扩展组合、角色开局与素材提取。
 - [魔法骑士 / Mage Knight](games/mage-knight.md)：基础版单人征服、四英雄、楔形布图、昼夜与虚拟玩家、城市和本地汉化素材。
 - [阿勒农场 / Fields of Arle](games/fields-of-arle.md)：同桌单／双人开局、派工与跨季、手动盘点、计分和中文素材来源。
-- [王国兴亡录 / Kingdom Legacy: Feudal Kingdom](games/kingdom-legacy.md)：基础单人开局、推进与发现、卡牌朝向和批注，以及王国手记和声望结算。
+- [王国兴亡录 / Kingdom Legacy: Feudal Kingdom](games/kingdom-legacy.md)：单人自由桌面，手动管理牌组、轮次、资源和王国记录。
 - [口袋骑士 / Pocket Paladin](games/pocket-paladin.md)：组件与开局、地图和卡面吸附、水晶状态同步。
 - [为了北境森林 / For Northwood!](games/for-northwood.md)：入门与完整开局、独立手牌区、对话牌整理与边缘吸附。
 - [52王国 / 52 Realms: Adventures](games/52-realms.md)：三张地图、六位角色、随机准备、诅咒揭示与牌位计分。

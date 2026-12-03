@@ -5,6 +5,7 @@ import {kingdomLegacyAssets} from '../src/games/kingdom-legacy-assets.js';
 import {kingdomLegacy,createKingdomLegacySession} from '../src/games/kingdom-legacy.js';
 import {advanceKingdom,changeResource,createKingdomGame,destroyUndiscovered,discover,endKingdomTurn,findable,locate,nextKingdomRound,resolveDiscovery,scoreKingdom,startPreparedRound,useKingdomCard,validateKingdom,writeStageNote} from '../src/games/kingdom-legacy-rules.js';
 import {classificationFor} from '../src/game-catalog.js';
+import {baseObject,captureSetup,deckEntries,drawDeckCard,drawFromDeck,mergeCards,moveDeckContents,replaceDeckEntries,shuffleDeck} from '../src/model.js';
 import {copyProject,createPlaySession,openEditor,prepareSession,saveEditorDraft,startOpening} from '../src/project-session.js';
 
 const fixed=()=>.5;
@@ -98,28 +99,106 @@ test('discovery through #70 reaches final round and preserves manual signed fame
   assert.throws(()=>nextKingdomRound(g),/先结束/);
 });
 
-test('session: built-in continues from JSON; editing uses opening and custom opening remains generic',async()=>{
-  let s=createKingdomLegacySession(fixed);
-  assert.equal(s.initialSetup.objects.find(o=>o.klObject==='deck').cards.length,10);
-  assert.match(kingdomLegacy.playSurface(s),/第 1 轮 · 第 1 回合/);
-  assert.doesNotMatch(kingdomLegacy.playSurface(s),/card-13-front\.webp/);
-  const top=s.kingdomLegacy.deck.at(-1).number, buried=s.kingdomLegacy.deck[0].number;
-  assert.equal(kingdomLegacy.dialog(s,'kl-inspect',String(buried)),undefined);
-  assert.doesNotMatch(kingdomLegacy.dialog(s,'kl-inspect',String(top)),/预览另一面/);
-  const active=s.kingdomLegacy.play[0].number;
-  assert.match(kingdomLegacy.dialog(s,'kl-inspect',String(active)),/预览另一面/);
-  kingdomLegacy.act(s,'kl-note',`${active}|1|<script>`);
-  assert.match(kingdomLegacy.dialog(s,'kl-inspect',String(active)),/1\|&lt;script&gt;/);
-  kingdomLegacy.act(s,'kl-chronicle-write','|国名 | 菱形');kingdomLegacy.act(s,'kl-advance','');
-  const loaded=await prepareSession(JSON.parse(JSON.stringify(s)));
-  assert.deepEqual(loaded.kingdomLegacy,s.kingdomLegacy);assert.deepEqual(copyProject(loaded).kingdomLegacy,s.kingdomLegacy);
-  const seed=()=>{let n=17;return ()=>((n=n*16807%2147483647)-1)/2147483646;};
-  assert.deepEqual(startOpening(loaded,undefined,seed()).kingdomLegacy,createKingdomGame(seed()));
-  const fresh=createPlaySession(loaded,'example:kingdom-legacy');assert.equal(fresh.kingdomLegacy.play.length,4);
-  assert.equal(fresh.kingdomLegacy.chronicle,'');
-  const draft=saveEditorDraft(openEditor(loaded));assert.equal(kingdomLegacy.playSurface(draft),'');
-  const edited=startOpening(draft,undefined,fixed);assert.equal(edited.kingdomLegacy,undefined);
-  assert.equal(kingdomLegacy.playSurface(edited),'');assert.equal(edited.objects.find(o=>o.type==='deck').cards.length,10);
-  s.kingdomLegacy.discard.push({...s.kingdomLegacy.play[0]});
-  await assert.rejects(prepareSession(s),/战役进度无效/);
+const pile=(s,role)=>s.objects.find(o=>o.klPile===role);
+const json=x=>JSON.parse(JSON.stringify(x));
+
+test('free opening keeps all starter cards in the kingdom deck and supports manual numbered discovery',async()=>{
+  const s=createPlaySession(createKingdomLegacySession(),'example:kingdom-legacy');
+  assert.equal(s.objects.some(o=>o.type==='card'),false);
+  assert.equal(pile(s,'deck').cards.length,10);
+  assert.equal(pile(s,'deck').cards.at(-1),'kl-01');
+  assert.equal(pile(s,'round').cards.at(-1),'kl-11');
+  assert.equal(pile(s,'effect').cards.at(-1),'kl-71');
+  assert.equal(pile(s,'expansion').cards.at(-1),'kl-136');
+  const previous=pile(s,'round').cards.slice();
+  const round=pile(s,'round');
+  drawDeckCard(s,round,round.cards.indexOf('kl-13'),undefined,{x:106,y:462});
+  assert.deepEqual(pile(s,'round').cards,previous.filter(id=>id!=='kl-13'));
+  assert.ok(s.objects.some(o=>o.type==='card'&&o.assetId==='kl-13'&&o.faceUp));
+  kingdomLegacy.act(s,'kl-save-record','|国名 | 菱形|-3');
+  kingdomLegacy.act(s,'kl-save-note','|13|front-inverted|X1 | <script>');
+  const loaded=await prepareSession(json(s));
+  assert.match(kingdomLegacy.dialog(loaded,'kl-record'),/X1 \| &lt;script&gt;/);
+  assert.deepEqual(copyProject(loaded).kingdomLegacyRecord,s.kingdomLegacyRecord);
+  assert.equal(startOpening(loaded).kingdomLegacyRecord,undefined);
+  const custom=openEditor(loaded);pile(custom,'deck').x+=20;
+  assert.equal(pile(startOpening(saveEditorDraft(custom)),'deck').x,pile(custom,'deck').x);
+});
+
+test('the three table actions draw 4 then 2 and recover only movable cards in the play area',()=>{
+  const s=createKingdomLegacySession(),deck=pile(s,'deck'),discard=pile(s,'discard');
+  assert.equal(kingdomLegacy.toolbar,undefined);
+  assert.match(kingdomLegacy.tableControls(s),/抽牌（4 张）[\s\S]*推进（2 张）[\s\S]*结束回合（回收）/);
+  assert.throws(()=>kingdomLegacy.act(s,'kl-end-turn',''),/没有可回收/);
+  kingdomLegacy.act(s,'kl-draw','');
+  assert.equal(deck.cards.length,6);
+  kingdomLegacy.act(s,'kl-advance','');
+  assert.equal(deck.cards.length,4);
+  const cards=s.objects.filter(o=>o.type==='card');
+  assert.deepEqual(cards.map(o=>o.assetId),['kl-01','kl-02','kl-03','kl-04','kl-05','kl-06']);
+  assert.equal(new Set(cards.map(o=>o.x)).size,6);
+  cards[0].faceUp=false;cards[0].rotation=180;
+  cards[1].x=1074;cards[2].locked=true;
+  mergeCards(s,cards.slice(4).map(o=>o.id));
+  const resources=s.objects.filter(o=>o.type==='token');resources[0].value=5;
+  const counts=resources.map(o=>o.value);
+  kingdomLegacy.act(s,'kl-end-turn','');
+  assert.deepEqual(deckEntries(discard),[
+    {assetId:'kl-01',faceUp:false,rotation:180},...['kl-04','kl-05','kl-06'].map(assetId=>({assetId,faceUp:true,rotation:0}))
+  ]);
+  assert.deepEqual(s.objects.filter(o=>o.type==='card'),cards.slice(1,3));
+  assert.deepEqual(s.objects.filter(o=>o.type==='token').map(o=>o.value),counts);
+  assert.equal(deck.cards.length,4);
+});
+
+test('drawing uses the remaining cards without recycling and recovery cannot overfill discard',()=>{
+  const s=createKingdomLegacySession(),deck=pile(s,'deck'),discard=pile(s,'discard');
+  kingdomLegacy.act(s,'kl-draw','');kingdomLegacy.act(s,'kl-draw','');
+  assert.match(kingdomLegacy.act(s,'kl-draw',''),/2 张/);
+  assert.throws(()=>kingdomLegacy.act(s,'kl-advance',''),/牌库为空/);
+  discard.maxCards=1;
+  const before=structuredClone(s.objects);
+  assert.throws(()=>kingdomLegacy.act(s,'kl-end-turn',''),/无法接收/);
+  assert.deepEqual(s.objects,before);
+  assert.equal(deck.cards.length,0);
+});
+
+test('manual merge, bulk transfer, shuffle and saved openings preserve every card stage',async()=>{
+  const s=createKingdomLegacySession(),deck=pile(s,'deck'),discard=pile(s,'discard');
+  const a=drawFromDeck(s,deck),b=drawFromDeck(s,deck);
+  a.rotation=180;a.faceUp=false;
+  mergeCards(s,[discard.id,a.id],{targetId:discard.id});
+  mergeCards(s,[discard.id,b.id],{targetId:discard.id,position:'bottom'});
+  assert.deepEqual(deckEntries(discard),[{assetId:'kl-02',faceUp:true,rotation:0},{assetId:'kl-01',faceUp:false,rotation:180}]);
+  moveDeckContents(s,discard,{deck});shuffleDeck(deck,fixed);
+  const loaded=await prepareSession(json(s)),draft=openEditor(loaded);
+  assert.deepEqual(deckEntries(pile(loaded,'deck')),deckEntries(deck));
+  const editable=pile(draft,'deck');editable.setupOrder='shuffle';replaceDeckEntries(editable,deckEntries(deck));
+  const opening=startOpening(saveEditorDraft(draft),undefined,fixed);
+  const restored=pile(opening,'deck');
+  const card=drawDeckCard(opening,restored,restored.cards.indexOf('kl-01'),undefined,restored);
+  assert.deepEqual({assetId:card.assetId,faceUp:card.faceUp,rotation:card.rotation},{assetId:'kl-01',faceUp:false,rotation:180});
+});
+
+test('guided saves migrate cards, withheld discoveries and notes once',async()=>{
+  const s=createKingdomLegacySession(),g=createKingdomGame(fixed),[turned,kept,blocked]=g.play;
+  useKingdomCard(g,turned.number,'flip',true);useKingdomCard(g,kept.number,'keep');useKingdomCard(g,blocked.number,'block',kept.number);
+  changeResource(g,'wood',3);destroyUndiscovered(g,[14]);discover(g,13);
+  writeStageNote(g,turned.number,'贴纸');g.chronicle='我的王国';
+  const idFor=number=>`kl-${String(number).padStart(2,'0')}`;
+  const legacyDeck={...baseObject('deck',115,150),klObject:'deck',name:'牌库',cards:g.deck.map(c=>idFor(c.number))};
+  s.kingdomLegacy=g;s.objects=[legacyDeck];s.initialSetup=captureSetup(s);
+  const loaded=await prepareSession(json(s));
+  assert.equal(loaded.kingdomLegacy,undefined);
+  assert.equal(pile(loaded,'deck').id,legacyDeck.id);
+  assert.deepEqual(pile(loaded,'deck').cards,legacyDeck.cards);
+  assert.deepEqual(deckEntries(pile(loaded,'discard')),[{assetId:idFor(turned.number),faceUp:false,rotation:180}]);
+  assert.ok(pile(loaded,'removed').cards.includes('kl-14'));
+  assert.ok(loaded.objects.some(o=>o.assetId==='kl-13'&&o.type==='card'&&!o.locked));
+  assert.ok(!pile(loaded,'round').cards.includes('kl-13'));
+  assert.equal(loaded.objects.find(o=>o.kind==='kl-wood').value,3);
+  assert.match(kingdomLegacy.dialog(loaded,'kl-record'),/我的王国[\s\S]*贴纸[\s\S]*待处理 #13[\s\S]*阻挡/);
+  assert.deepEqual((await prepareSession(json(loaded))).objects,loaded.objects);
+  assert.equal(pile(startOpening(loaded),'deck').cards.length,10);
+  g.discard.push({...g.play[0]});await assert.rejects(prepareSession(s),/战役进度无效/);
 });

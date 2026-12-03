@@ -1,176 +1,207 @@
-import {assetFor,baseObject,captureSetup,createSession,replaceDeckEntries} from '../model.js';
+import {baseObject,canMoveObject,canReceiveCards,captureSetup,createFixedPile,createSession,drawFromDeck,mergeCards,replaceDeckEntries} from '../model.js';
 import {kingdomLegacyAssets} from './kingdom-legacy-assets.js';
-import {advanceKingdom,areas,canUseCard,cardInfo,changeResource,createKingdomGame,destroyUndiscovered,discover,endKingdomTurn,finalRound,findable,locate,nextKingdomRound,numberLabel,remaining,resolveDiscovery,resourceNames,scoreKingdom,stageKey,startPreparedRound,useKingdomCard,validateKingdom,writeChronicle,writeStageNote} from './kingdom-legacy-rules.js';
+import {locate,numberLabel,resourceNames,validateKingdom} from './kingdom-legacy-rules.js';
 
 const id='kingdom-legacy',title='王国兴亡录',subtitle='KINGDOM LEGACY: FEUDAL KINGDOM';
-const meta={players:'1 人',duration:'约 6 小时（可分轮存档）',description:'从十张领地牌起步。用资源升级卡牌，发现新领地，把每次取舍留在你的王国里。',rules:'基础战役辅助桌面。按牌面结算费用、特殊效果、贴纸与声望；系统管理发牌、发现与轮次。'};
+const oldRules='基础战役辅助桌面。按牌面结算费用、特殊效果、贴纸与声望；系统管理发牌、发现与轮次。';
+const previousRules='自由桌面。玩家自行抽牌、翻面、旋转、弃置、洗牌和发现新牌，按牌面推进战役并结算声望。';
+const meta={players:'1 人',duration:'约 6 小时（可分轮存档）',description:'从十张领地牌起步。用资源升级卡牌，发现新领地，把每次取舍留在你的王国里。',rules:'自由桌面。出牌区提供抽牌、推进和回收操作；洗牌、发现、资源和结算由玩家自行处理。'};
 const assetId=n=>`kl-${String(n).padStart(2,'0')}`;
-const assets=kingdomLegacyAssets.cards.map(({number,front,back,kind})=>({id:assetId(number),type:'card',group:kind,name:`${numberLabel(number)} · ${kind==='expansion'?'内置扩展':'王国卡牌'}`,front,back,width:150,height:210}));
-const stock=s=>!s.setup&&!s.setupProfiles;
-const active=s=>stock(s)&&s.mode==='play'&&s.kingdomLegacy;
+const width=150,height=210;
+const assets=kingdomLegacyAssets.cards.map(({number,name,front,back,kind})=>({id:assetId(number),type:'card',group:kind,name:`${numberLabel(number)} · ${name}`,front,back,width,height}));
+const piles=[
+  ['deck','王国牌库',112,'从顶牌拖出'],['discard','弃牌堆',305,'拖入已用的牌'],['removed','移出游戏',498,'本战役停用的牌'],
+  ['round','轮间发现',716,'#11–70'],['effect','效果储备',909,'#71–135'],['expansion','扩展',1102,'#136–138']
+];
+const reservoir=new Set(['round','effect','expansion']);
+const field=[20,302,946,280],permanent=[978,302,216,280];
+const playSlots=Array.from({length:6},(_,i)=>[106+155*i,462]);
+const counterY=648;
+const counters=Object.entries({...resourceNames,round:'轮次',turn:'回合'}).map(([key,name],i)=>({
+  kind:`kl-${key}`,name,color:['#936828','#566836','#625d56','#536671','#893f37','#714d63','#725033','#725033'][i],width:46,height:46
+}));
+const zone=(label,subtitle,box,className='kl-zone')=>({label,subtitle,box,className});
+const layout={tableBounds:{x:607,y:357,width:1220,height:714},zones:[
+  ...piles.map(([,name,x,hint])=>zone(name,hint,[x-76,13,152,49],'kl-pile-heading')),
+  zone('出牌区','回收前可移开要留场的牌',field,'kl-zone kl-field-zone'),
+  ...playSlots.map(([x,y])=>zone('','',[x-width/2,y-height/2,width,height],'kl-card-guide')),
+  zone('永久区','',permanent),
+  zone('手动记录','悬停在标记上滚动调值',[20,604,1174,90],'kl-zone kl-counter-zone')
+]};
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const button=(action,label,value='',disabled=false,cls='')=>`<button type="button" ${cls?`class="${cls}"`:''} data-game-action="kl-${action}" data-game-value="${e(value)}" ${disabled?'disabled':''}>${label}</button>`;
-const submit=label=>`<button type="submit" class="primary-button">${label}</button>`;
-const form=(action,content,value='')=>`<form class="kl-form" data-game-submit="kl-${action}" data-game-value="${e(value)}">${content}</form>`;
-const icons={coin:'●',wood:'▥',stone:'◆',metal:'▰',sword:'⚔',goods:'▣'};
-const options=selected=>Object.entries(resourceNames).map(([key,name])=>`<option value="${key}" ${selected===key?'selected':''}>${name}</option>`).join('');
+const button=(action,label,disabled=false)=>`<button type="button" data-game-action="kl-${action}"${disabled?' disabled':''}>${label}</button>`;
+const form=(action,content,label)=>`<form class="kl-form" data-game-submit="kl-${action}">${content}<button class="primary-button" type="submit">${label}</button></form>`;
+const stageNames={front:'正面朝上','front-inverted':'正面倒置',back:'背面朝上','back-inverted':'背面倒置'};
+const entry=({number,back=false,turned=false})=>({assetId:assetId(number),faceUp:!back,rotation:turned?180:0});
 
-// Mirror the live play areas in ordinary tabletop objects for the workbench. The
-// campaign owns individual orientations because generic decks only track faces.
-function tabletop(g,prior=[],initial=false){
-  const old=new Map(prior.map(o=>[o.klObject,o.id]));
-  const obj=(type,key,x,y,z=0)=>({...baseObject(type,x,y,z),...(old.has(key)?{id:old.get(key)}:{}),klObject:key});
-  const pile=(list,key,x,y)=>{
-    const top=list.at(-1),o={...obj('deck',key,x,y),name:areas[key],cards:[],width:150,height:210,rotation:top?.turned?180:0,fixedPosition:true,setupOrder:'fixed'};
-    replaceDeckEntries(o,list.map(c=>({assetId:assetId(c.number),faceUp:!c.back})));return o;
-  };
-  return [pile(initial?[...g.deck,...g.play.slice().reverse()]:g.deck,'deck',115,150),pile(g.discard,'discard',310,150),
-    ...(!initial?[...g.permanent.map((c,i)=>[c,0,i]),...g.play.map((c,i)=>[c,1,i])].map(([c,row,i])=>({...obj('card',c.number,115+i%6*165,390+row*245+Math.floor(i/6)*235,i),assetId:assetId(c.number),faceUp:!c.back,rotation:c.turned?180:0,locked:true})):[])];
+function makeTable(g,prior=[]){
+  const old=new Map(prior.filter(o=>o?.klObject!==undefined).map(o=>[o.klObject,o.id]));
+  const stockCards=kind=>kingdomLegacyAssets.cards.filter(c=>c.kind===kind&&(!g||!locate(g,c.number))).map(({number})=>({number})).reverse();
+  const contents=g?{deck:g.deck,discard:g.discard,removed:g.removed}:{deck:stockCards('starter')};
+  const objects=piles.map(([role,name,x])=>{
+    const cards=contents[role]??(reservoir.has(role)?stockCards(role):[]);
+    const deck={...createFixedPile(x,170),name,width,height,maxCards:140,setupFace:'fixed',setupOrder:'fixed',cardRotations:[],klPile:role,
+      drawTarget:{mode:'position',x:playSlots[0][0],y:playSlots[0][1],rotation:0}};
+    if(old.get(role))deck.id=old.get(role);
+    replaceDeckEntries(deck,cards.map(entry));return deck;
+  });
+  const loose=(c,x,y,i)=>({...baseObject('card',x,y,10+i),...(old.get(c.number)?{id:old.get(c.number)}:{}),...entry(c),setupFace:'fixed'});
+  const inPlay=g?[...g.play,...g.pending]:[];
+  for(const [i,card] of inPlay.entries()){
+    const [x,y]=playSlots[i%playSlots.length];
+    objects.push(loose(card,x,y+Math.min(13,Math.floor(i/playSlots.length)*4),i));
+  }
+  for(const [i,card] of (g?.permanent??[]).entries())objects.push(loose(card,1074,462+i*32,i));
+  for(const [i,counter] of counters.entries()){
+    const key=counter.kind.slice(3),value=key==='round'?g?g.round+Number(g.phase==='preparing'):1:key==='turn'?g?.turn??1:g?.resources[key]??0;
+    objects.push({...baseObject('token',506+93*i,counterY,5),...counter,value:Math.min(999,value),setupFace:'fixed'});
+  }
+  return objects;
 }
-function installCampaign(s,random){
-  s.kingdomLegacy=createKingdomGame(random);s.objects=tabletop(s.kingdomLegacy,s.objects);
-}
-export function createKingdomLegacySession(random=Math.random){
-  const s={...createSession(title),gameId:id,mode:'play',meta:{...meta},assets:structuredClone(assets)};
-  s.settings.theme='forest';installCampaign(s,random);
-  s.initialSetup=captureSetup({...s,objects:tabletop(s.kingdomLegacy,[],true)},{name:'单人 · 基础战役'});
+const opening=s=>captureSetup({...s,objects:makeTable()},{name:'单人 · 自由桌面'});
+
+export function createKingdomLegacySession(){
+  const s={...createSession(title),gameId:id,mode:'play',meta:{...meta},assets:structuredClone(assets),objects:makeTable()};
+  Object.assign(s.settings,{scatter:0,snap:false,keepCardRotation:true});
+  s.initialSetup=captureSetup(s,{name:'单人 · 自由桌面'});
   return s;
 }
-function prepareSession(s){
-  if(!stock(s)||s.kingdomLegacy===undefined)return;
-  validateKingdom(s.kingdomLegacy);
-  const known=new Map(Array.isArray(s.assets)?s.assets.map(a=>[a?.id,a]):[]);
-  if(!assets.every(a=>known.get(a.id)?.type==='card'&&known.get(a.id)?.back))throw new Error('王国兴亡录存档缺少双面卡牌素材。');
-}
-function afterOpening(s,_setup,random){
-  if(stock(s))installCampaign(s,random);else delete s.kingdomLegacy;
-}
-function picture(s,c){
-  const a=assetFor(s,assetId(c.number));
-  return `<img src="${e(c.back?a?.back:a?.front)}" class="${c.turned?'kl-inverted':''}" width="150" height="210" alt="" draggable="false" loading="lazy" decoding="async">`;
-}
-function cardTile(s,g,c){
-  if(c.unseen)return `<span class="kl-sealed">${numberLabel(c.number)} · 未发现即移出</span>`;
-  const detail=[c.blockedBy!==undefined?`被 ${numberLabel(c.blockedBy)} 阻挡`:c.kept?'停留':'',g.notes[c.number]?.[stageKey(c)]?'有批注':''].filter(Boolean).join(' · ');
-  return button('inspect',`${picture(s,c)}<span>${numberLabel(c.number)}${detail?` <small>${detail}</small>`:''}</span>`,c.number,false,`kl-card${c.blockedBy!==undefined?' kl-blocked':''}`);
-}
-function pileTile(s,g,area){
-  const list=g[area],c=list.at(-1);
-  return `<div class="kl-pile"><h3>${areas[area]} <small>${list.length} 张</small></h3>${c?cardTile(s,g,c):'<div class="kl-empty-card">空牌堆</div>'}${area==='discard'?button('browse','查看弃牌',area,!list.length):''}</div>`;
-}
-function playSurface(s){
-  const g=active(s);if(!g)return '';
-  const current=g.pending[0],info=cardInfo.get(current?.number),next=remaining(g).find(c=>c.kind==='round');
-  const status=current?(info.parchment?'请立即按羊皮纸指示结算，处理完毕后移出。':'按牌面选择留下的一面，再继续。'):
-    g.phase==='between'?'本轮已打完。开始发现下一轮的卡牌。':g.phase==='preparing'?'本轮发现已处理。洗牌时会保留每张牌的正背面和朝向。':
-    g.phase==='score'?'最后一轮结束。查看王国里的卡牌，按规则填写声望。':g.phase==='complete'?`战役完成 · ${g.fame} 声望`:'先处理触发效果（含回合结束、轮末效果）；升级或跳过会结束回合。';
-  const play=g.phase==='play'&&!current,canFind=['play','preparing'].includes(g.phase)&&(!current||info.parchment);
-  return `<div class="kl-play"><header class="kl-banner"><div><p>${subtitle} · 单人传承战役</p><h1>${title}</h1></div><nav aria-label="桌面操作"><button data-action="rules">规则手册</button><button data-action="undo">撤销</button><button data-action="redo">重做</button></nav></header>
-  <div class="kl-layout"><div class="kl-main"><section class="kl-panel kl-round-panel"><div class="kl-title"><h2>${g.phase==='preparing'?'轮间发现':g.phase==='score'||g.phase==='complete'?'战役结算':'王国桌面'}</h2><span>第 ${g.round+Number(g.phase==='preparing')} 轮${g.phase==='play'?` · 第 ${g.turn} 回合`:''}${finalRound(g)?' · 最终轮':''}</span></div><p class="kl-status" role="status">${status}</p>
-  ${current?`<div class="kl-discovery">${cardTile(s,g,current)}<div><strong>${info.parchment?'羊皮纸':'择面卡牌'} ${numberLabel(current.number)}</strong><p>${info.parchment?'可查看另一面，并执行指定发现或销毁。':'只在这次发现时选择初始面。'}</p>${button('inspect',info.parchment?'阅读羊皮纸':'查看并选择正背面',current.number,false,'kl-primary')}</div></div>`:''}
-  <div class="kl-actions">${play?`${button('advance','推进 · 最多 2 张','',!g.deck.length,'kl-primary')}${button('end-turn',g.deck.length?'跳过 · 结束回合':'结束本轮')}`:''}${g.phase==='between'?button('next-round','发现下一轮 ↗','',false,'kl-primary'):''}${g.phase==='preparing'&&!current?button('start-round','洗牌并开始本轮 ↗','',false,'kl-primary'):''}${['score','complete'].includes(g.phase)?button('score',g.fame===null?'填写声望 ↗':'修改声望','',false,'kl-primary'):''}${canFind?button('discover','按牌面发现 / 销毁'):''}</div>
-  </section><section class="kl-panel kl-field-panel"><div class="kl-title"><h2>出牌区</h2><span>${g.play.length} 张</span></div><div class="kl-cards">${g.play.map(c=>cardTile(s,g,c)).join('')||'<p class="kl-muted">没有在场牌。</p>'}</div></section>
-  <section class="kl-panel kl-permanent-panel"><div class="kl-title"><h2>永久区</h2><span>${g.permanent.length} 张</span></div><div class="kl-cards">${g.permanent.map(c=>cardTile(s,g,c)).join('')||'<p class="kl-muted">永久牌不进入牌库，也不视为在场。</p>'}</div></section></div><aside class="kl-main" aria-label="资源、牌堆与战役记录">
-  <section class="kl-panel kl-resource-panel"><div class="kl-title"><h2>本回合资源</h2>${button('resource','手动结算','',!['play','preparing'].includes(g.phase))}</div><div class="kl-resources">${Object.entries(resourceNames).map(([k,name])=>`<div><span>${icons[k]} ${name}</span><strong aria-label="${name} ${g.resources[k]}">${g.resources[k]}</strong>${button('adjust',`<span aria-hidden="true">−</span><span class="kl-sr">减少${name}</span>`,`${k}|-1`,!g.resources[k])}${button('adjust',`<span aria-hidden="true">+</span><span class="kl-sr">增加${name}</span>`,`${k}|1`,!['play','preparing'].includes(g.phase))}</div>`).join('')}</div><p class="kl-muted">有新牌进入出牌区时，未花费资源立即清零。</p></section>
-  <section class="kl-panel kl-pile-panel"><div class="kl-title"><h2>牌库与弃牌</h2>${play?button('effect-draw','按牌面额外抽牌','',!g.deck.length):''}</div><div class="kl-piles">${pileTile(s,g,'deck')}${pileTile(s,g,'discard')}</div></section>
-  <section class="kl-panel"><div class="kl-title"><h2>王国记录</h2><span>${next?`下一编号 ${numberLabel(next.number)}`:'已到常规发现终点'}</span></div><div class="kl-actions">${button('chronicle','王国手记')}${button('browse',`已移出 · ${g.removed.length}`,'removed',!g.removed.length)}${button('stickers','贴纸参考')}${button('extras','内置扩展说明')}<button type="button" data-action="download-session">导出进度</button></div>${g.chronicle?`<p class="kl-chronicle">${e(g.chronicle)}</p>`:''}</section></aside></div></div>`;
-}
 
-const operations={discard:'弃置',permanent:'移入永久区',top:'移到牌库顶',bottom:'移到牌库底',return:'移入出牌区（清空资源）',destroy:'销毁 / 移出',rotate:'效果 · 旋转并弃置',flip:'效果 · 翻面并弃置',reset:'效果 · 重置并弃置','upgrade-rotate':'升级 · 旋转并结束回合','upgrade-flip':'升级 · 翻面并结束回合'};
-function inspect(s,g,raw){
-  const [n,side,orientation]=raw.split('|'),number=Number(n),location=locate(g,number);
-  if(!location||location.card.unseen)return;
-  const {area,card}=location,info=cardInfo.get(number),top=g.deck.at(-1);
-  if(area==='deck'&&card!==top||area==='pending'&&card!==g.pending[0])return;
-  const preview={...card,back:side===undefined?card.back:side==='back',turned:orientation===undefined?card.turned:orientation==='180'};
-  const canPreview=area!=='deck'&&!info.genericBack;
-  if(!canPreview&&preview.back!==card.back)return;
-  if(area==='deck'&&preview.turned!==card.turned)return;
-  const value=(back,turned)=>`${number}|${back?'back':'front'}|${turned?180:0}`;
-  const note=g.notes[number]?.[stageKey(card)]||'',current=stageKey(preview)===stageKey(card);
-  const available=action=>canUseCard(g,area,card,action);
-  const moveControls=current?Object.entries(operations).filter(([key])=>available(key)).map(([key,label])=>key==='destroy'?button('confirm-destroy',label,number):key.endsWith('flip')?button('flip-choice',label,`${number}|${key}`):button('card',label,`${number}|${key}`)).join(''):'';
-  return `<div class="kl-modal"><span class="section-eyebrow">${areas[area]} · ${preview.back?'背面':'正面'}${preview.turned?'倒置':'朝上'}</span><h2>卡牌 ${numberLabel(number)}</h2>
-    <div class="kl-detail">${picture(s,preview)}<div><p>${canPreview?'预览不改变牌面、朝向或牌序。':'这里只显示当前牌面。'}</p><div class="kl-actions">${canPreview?button('inspect','预览另一面',value(!preview.back,preview.turned)):''}${area!=='deck'?button('inspect','预览旋转 180°',value(preview.back,!preview.turned)):''}${!current?button('inspect','回到当前阶段',number):''}</div>
-    ${area==='pending'?`<div class="kl-actions">${info.parchment?button('resolve','已执行指示，移出羊皮纸','parchment',false,'kl-primary'):button('resolve',preview.back?'选择背面':'选择正面',preview.back?'back':'front',preview.turned,'kl-primary')}</div>`:''}
-    ${card.blockedBy!==undefined?`<p>此牌被 ${numberLabel(card.blockedBy)} 阻挡，不可使用。</p>`:''}
-    ${current&&available('keep')?button('card',card.kept?'取消停留标记':'标记停留在场',`${number}|keep`):''}
-    </div></div>
-    ${current&&available('produce')?form('produce',`<label>按当前阶段生产<select name="value">${options()}</select></label><label>产量<input type="number" name="value" min="1" max="9999" value="1" required></label>${submit('生产并弃牌')}`,number):''}
-    ${current&&available('block')?form('block',`<label>阻挡关系<select name="value"><option value="0">未被阻挡</option>${g.play.filter(c=>c!==card).map(c=>`<option value="${c.number}" ${c.number===card.blockedBy?'selected':''}>由 ${numberLabel(c.number)} 阻挡</option>`).join('')}</select></label>${submit('记录阻挡')}`,number):''}
-    ${moveControls?`<div class="kl-actions kl-card-tools">${moveControls}</div><p class="kl-muted">请先自行核对效果及支付费用。改变朝向后立即离场；只有「升级」结束回合。</p>`:''}
-    ${area!=='deck'&&current?form('note',`<label>当前阶段批注<textarea name="value" maxlength="300" rows="2" placeholder="如：贴纸 3、勾选第二格、一次性效果已用">${e(note)}</textarea></label>${submit('保存批注')}`,number):note&&current?`<p>${e(note)}</p>`:''}</div>`;
-}
-function parseNumbers(value){
-  const list=value.trim().split(/[\s#＃,，、;；]+/).filter(Boolean);
-  if(list.some(n=>!/^\d{1,3}$/.test(n)))throw new Error('请用数字和逗号输入牌面指定的编号，例如 38, 39。');
-  return list.map(Number);
-}
-function dialog(s,action,value){
-  const g=active(s);if(!g||!action.startsWith('kl-'))return;
-  switch(action.slice(3)){
-    case 'inspect':return inspect(s,g,value);
-    case 'browse':
-      if(!['discard','removed'].includes(value))return;
-      return `<div class="kl-modal"><h2>${areas[value]}</h2><p class="modal-lead">${g[value].length} 张 · 只查看，不改变顺序和方向。</p><div class="kl-cards">${g[value].slice().reverse().map(c=>cardTile(s,g,c)).join('')}</div></div>`;
-    case 'discover':return `<div class="kl-modal"><h2>按牌面发现或销毁</h2><p class="modal-lead">只输入效果明确指定的编号。不确定时请先阅读指示；不要提前查看盒内其他牌。</p>
-      ${form('find-one',`<label>发现指定编号<input name="value" inputmode="numeric" placeholder="例如 38" required></label>${submit('发现此卡')}`)}
-      ${form('offer',`<label>按效果允许查看的候选（用逗号分开）<input name="value" maxlength="64" placeholder="例如 31, 32, 33, 34" required></label>${submit('预览候选')}`)}
-      ${form('confirm-unknown',`<label>按指示销毁仍在盒内的编号<input name="value" maxlength="64" placeholder="例如 33, 34" required></label>${submit('核对销毁编号')}`)}</div>`;
-    case 'offer':{
-      const offers=findable(g,parseNumbers(value.slice(1)));
-      return `<div class="kl-modal"><h2>牌面指定的候选</h2><p class="modal-lead">只会取得你确认发现的一张。若效果允许取得多张，再对剩余候选重复操作。</p><div class="kl-offers">${offers.map(({number,genericBack})=>`<div><strong>${numberLabel(number)}</strong><div>${picture(s,{number})}${genericBack?'':picture(s,{number,back:true})}</div>${button('find',`发现 ${numberLabel(number)}`,number)}</div>`).join('')}</div></div>`;
-    }
-    case 'confirm-unknown':{
-      const nums=findable(g,parseNumbers(value.slice(1))).map(c=>c.number);
-      return `<div class="kl-modal"><h2>销毁 ${nums.map(numberLabel).join('、')}？</h2><p class="modal-lead">这些牌将不再被发现，包括后续的常规轮间发现。</p>${button('destroy-unknown','确认从盒内销毁',nums.join(','),false,'kl-primary')}</div>`;
-    }
-    case 'flip-choice':{
-      const [n,op]=value.split('|'),loc=locate(g,Number(n));
-      if(!loc||!['flip','upgrade-flip'].includes(op)||!canUseCard(g,loc.area,loc.card,op))return;
-      return `<div class="kl-modal"><h2>${operations[op]}</h2><p class="modal-lead">按原牌面箭头选择翻到另一面后的阶段，不一定沿用原朝向。</p><div class="kl-offers">${[false,true].map(turned=>`<div>${picture(s,{...loc.card,back:!loc.card.back,turned})}${button('card',turned?'选择倒置阶段':'选择正置阶段',`${n}|${op}|${turned?180:0}`)}</div>`).join('')}</div></div>`;
-    }
-    case 'confirm-destroy':return `<div class="kl-modal"><h2>移出 ${numberLabel(Number(value))}？</h2><p class="modal-lead">此牌不再参与本次战役。误操作可以撤销。</p>${button('card','确认移出',`${Number(value)}|destroy`,false,'kl-primary')}</div>`;
-    case 'resource':return `<div class="kl-modal"><h2>手动结算资源</h2><p class="modal-lead">按牌面所得或费用填写变化，消耗请填负数。</p>${form('resource-write',`<label>资源<select name="value">${options()}</select></label><label>变动数量<input type="number" name="value" min="-9999" max="9999" value="1" required></label>${submit('应用变动')}`)}</div>`;
-    case 'effect-draw':return `<div class="kl-modal"><h2>按牌面额外抽牌</h2><p class="modal-lead">只有效果要求时使用。新牌进入出牌区后，未用资源会立即失效。</p>${form('draw',`<label>抽牌张数<input type="number" name="value" min="1" max="135" value="1" required></label>${submit('抽取指定张数')}`)}</div>`;
-    case 'chronicle':return `<div class="kl-modal"><h2>王国手记</h2><p class="modal-lead">记录王国名、跨轮效果、暂缓的记号或待办事项。</p>${form('chronicle-write',`<label>手记<textarea name="value" maxlength="2000" rows="7">${e(g.chronicle)}</textarea></label>${submit('保存手记')}`)}</div>`;
-    case 'score':return `<div class="kl-modal"><h2>结算王国声望</h2><p class="modal-lead">按规则统计当前阶段的声望及卡牌效果修正，已摧毁的牌通常不计分。</p>${form('score-write',`<label>总声望<input name="value" type="number" min="-9999" max="9999" value="${g.fame??''}" required></label>${submit('保存声望')}`)}</div>`;
-    case 'stickers':return `<div class="kl-modal"><h2>贴纸参考</h2><p class="modal-lead">按牌面选择相应编号，在对应卡牌的当前阶段写下批注。本桌面不自动使用、计数或贴上贴纸。</p><div class="kl-stickers">${kingdomLegacyAssets.stickerAssets.map(({code,src})=>`<figure><img src="${e(src)}" alt="贴纸 ${e(code)}" loading="lazy"><figcaption>${e(code)}</figcaption></figure>`).join('')}</div></div>`;
-    case 'extras':return `<div class="kl-modal"><h2>内置扩展 · 卡牌参考</h2><p class="modal-lead">三张扩展按牌面阅读。当前辅助流程只管理基础战役，不自动执行扩展清除、四轮推进及扩展计分。</p><div class="kl-rule-links">${kingdomLegacyAssets.cards.filter(c=>c.kind==='expansion').flatMap(c=>[['正面',c.front],['背面',c.back]].map(([side,path])=>`<a href="${e(path)}" target="_blank" rel="noopener">${numberLabel(c.number)} ${side} ↗</a>`)).join('')}</div></div>`;
+function prepareSession(s){
+  const g=s.kingdomLegacy;
+  if([oldRules,previousRules].includes(s.meta?.rules))s.meta.rules=meta.rules;
+  if(g===undefined){validateRecord(s.kingdomLegacyRecord);return;}
+  const oldProjection=objects=>Array.isArray(objects)&&objects.some(o=>o?.klObject==='deck')&&objects.every(o=>o?.klObject!==undefined);
+  if(!s.setup&&!s.setupProfiles){
+    validateKingdom(g);
+    const known=new Map(s.assets?.map(a=>[a?.id,a]));
+    if(!assets.every(a=>known.get(a.id)?.type==='card'&&known.get(a.id)?.back))throw new Error('王国兴亡录存档缺少双面卡牌素材。');
+    if(s.mode==='play'&&Array.isArray(s.objects))s.objects=[...makeTable(g,s.objects),...s.objects.filter(o=>o?.klObject===undefined)];
+    else if(s.mode==='edit'&&oldProjection(s.objects))s.objects=makeTable();
+    s.kingdomLegacyRecord={chronicle:g.chronicle,fame:g.fame,notes:g.notes,legacyContext:legacyContext(g)};
+    if(s.settings)Object.assign(s.settings,{scatter:0,snap:false,keepCardRotation:true});
   }
+  if(oldProjection(s.initialSetup?.objects)&&assets.every(a=>s.assets?.some(item=>item?.id===a.id)))s.initialSetup=opening(s);
+  delete s.kingdomLegacy;
+  validateRecord(s.kingdomLegacyRecord);
 }
-const int=value=>value&&/^-?\d+$/.test(value)?Number(value):NaN;
-function act(s,action,value,_selected,random=Math.random){
-  const g=active(s);if(!g)throw new Error('请使用内置开局进入基础战役。');
-  const [first,second,third]=value.split('|');
-  switch(action.slice(3)){
-    case 'advance':advanceKingdom(g);break;
-    case 'draw':advanceKingdom(g,int(second));break;
-    case 'end-turn':endKingdomTurn(g);break;
-    case 'next-round':nextKingdomRound(g);break;
-    case 'start-round':startPreparedRound(g,random);break;
-    case 'resolve':resolveDiscovery(g,first);break;
-    case 'find-one':discover(g,int(second));break;
-    case 'find':discover(g,int(first));break;
-    case 'destroy-unknown':destroyUndiscovered(g,parseNumbers(value));break;
-    case 'adjust':changeResource(g,first,int(second));break;
-    case 'resource-write':changeResource(g,second,int(third));break;
-    case 'card':useKingdomCard(g,int(first),second,third===undefined?undefined:third==='180'?true:third==='0'?false:NaN);break;
-    case 'block':useKingdomCard(g,int(first),'block',int(second));break;
-    case 'produce':useKingdomCard(g,int(first),'produce',{key:second,count:int(third)});break;
-    case 'note':writeStageNote(g,int(first),value.slice(first.length+1));break;
-    case 'chronicle-write':writeChronicle(g,value.slice(1));break;
-    case 'score-write':scoreKingdom(g,int(second));break;
-    default:throw new Error('当前不能执行该王国操作。');
-  }
-  s.objects=tabletop(g,s.objects);return {closeDialog:true};
-}
+function afterOpening(s){delete s.kingdomLegacyRecord;}
+
 function journal(){
-  return `<div class="kl-modal"><span class="section-eyebrow">${subtitle} · JONATHAN FRYXELIUS</span><h2>王国兴亡录 · 规则手册</h2><ol class="rule-steps">
-    <li><strong>开局与发牌</strong><p>以 #01–10 正面朝上洗牌。每回合开头自动打出最多 4 张，推进可反复打出最多 2 张。新牌进入出牌区时清空未花费的资源。</p></li>
-    <li><strong>按牌面操作</strong><p>可弃牌生产、付款升级、使用效果或跳过。旋转和翻面代表阶段变化，改变朝向后该牌立即离场；只有升级结束回合。触发、费用、产能、停留、阻挡和贴纸由玩家确认。</p></li>
-    <li><strong>轮间发现</strong><p>按编号发现接下来的两张；若第一张是羊皮纸，则按其指示处理，不自动补第二张。择面牌先选定一面。洗牌保留正背面和朝向，未指示的编号不要提前查看。</p></li>
-    <li><strong>记录战役</strong><p>发现 #70 的一轮是最终轮。按牌面统计声望；同一个存档保存所有朝向、批注和手记，可分多次游玩。基础战役可随时备份，误操作可以撤销。</p></li>
+  return `<div class="kl-modal"><span class="section-eyebrow">${subtitle} · JONATHAN FRYXELIUS</span><h2>王国兴亡录 · 自由桌面</h2><ol class="rule-steps">
+    <li><strong>摆开王国</strong><p>右键或长按王国牌库洗牌。出牌区的「抽牌（4 张）」和「推进（2 张）」会从牌库顶取牌，牌数不足时取完剩余牌。「结束回合（回收）」将出牌区的牌收进弃牌堆。先拖开需要留场的牌。</p></li>
+    <li><strong>操作卡牌</strong><p>选中牌后按 F 翻面、按 R 旋转 180°。将牌拖到牌堆中心即可放到顶上，停留片刻可放到底部。牌堆菜单里的「移动全部」可把弃牌移回王国牌库，洗牌会保留各牌的正背面和朝向。</p></li>
+    <li><strong>发现与结算</strong><p>从轮间发现牌堆按顺序取牌。牌文指定编号时，用对应牌堆菜单中的「搜寻」取出。按牌文处理羊皮纸和永久牌，并自行调整资源、回合和轮次。</p></li>
     </ol><div class="kl-rule-links">${kingdomLegacyAssets.rules.map((path,i)=>`<a href="${e(path)}" target="_blank" rel="noopener">繁中规则 · 第 ${i+1} 页 ↗</a>`).join('')}<a href="https://fryxgames.se/wp-content/uploads/2023/12/FK-Rules-2nd-edition.pdf" target="_blank" rel="noopener">官方英文规则 · 第二版 ↗</a></div></div>`;
 }
-export const kingdomLegacy={id,title,subtitle,tagline:'一个王国，从十张牌开始。',players:meta.players,duration:meta.duration,create:createKingdomLegacySession,coverAssetIds:[assetId(7),assetId(1),assetId(10)],prepareSession,afterOpening,playSurface,dialog,act,journal};
+const pileFor=(s,role)=>s.objects.find(o=>o.type==='deck'&&o.klPile===role);
+const fieldCards=s=>s.objects.filter(o=>{
+  const [left,top,width,height]=field;
+  return ['card','deck'].includes(o.type)&&!o.handId&&!o.klPile&&o.x>=left&&o.x<left+width&&o.y>=top&&o.y<top+height;
+});
+const recoverable=s=>fieldCards(s).filter(o=>canMoveObject(o,s.mode)&&(o.type==='card'||o.cards.length));
+const cardCount=objects=>objects.reduce((count,o)=>count+(o.type==='deck'?o.cards.length:1),0);
+const canDraw=deck=>deck&&!deck.locked&&deck.cards.length;
+
+function tableControls(s){
+  const deck=pileFor(s,'deck'),discard=pileFor(s,'discard');
+  if(!deck&&!discard)return '';
+  const count=cardCount(recoverable(s));
+  return `<div class="kl-turn-controls" role="group" aria-label="出牌区操作">${button('draw','抽牌（4 张）',!canDraw(deck))}${button('advance','推进（2 张）',!canDraw(deck))}${button('end-turn','结束回合（回收）',!count||!discard||!canReceiveCards(discard,count))}</div>`;
+}
+function drawCards(s,limit){
+  const deck=pileFor(s,'deck');
+  if(!canDraw(deck))throw new Error('王国牌库为空或已锁定。');
+  const count=Math.min(limit,deck.cards.length),cards=fieldCards(s);
+  for(let i=0;i<count;i++){
+    const slots=playSlots.map(([x,y])=>({x,y,overlap:cards.filter(o=>Math.abs(o.x-x)<width*.94&&Math.abs(o.y-y)<height*.94).length}));
+    const {x,y,overlap}=slots.reduce((best,slot)=>slot.overlap<best.overlap?slot:best);
+    cards.push(drawFromDeck(s,deck,undefined,{x,y:y+Math.min(overlap*4,13),rotation:0}));
+  }
+  return `已抽取 ${count} 张牌`;
+}
+function endTurn(s){
+  const discard=pileFor(s,'discard'),cards=recoverable(s),count=cardCount(cards);
+  if(!count)throw new Error('出牌区没有可回收的牌。');
+  if(!discard||!mergeCards(s,[discard.id,...cards.map(o=>o.id)],{targetId:discard.id}))throw new Error('弃牌堆无法接收这些牌。');
+  return `已回收 ${count} 张牌至弃牌堆`;
+}
+function legacyContext(legacy){
+  const phase={play:'进行中',between:'轮间',preparing:'发现阶段',score:'待结算',complete:'已结算'}[legacy.phase];
+  const items=[`第 ${legacy.round} 轮 · 第 ${legacy.turn} 回合 · ${phase}`];
+  if(legacy.pending.length)items.push(`待处理 ${legacy.pending.map(c=>numberLabel(c.number)).join('、')}`);
+  if(legacy.discoverLeft)items.push(`剩余常规发现 ${legacy.discoverLeft} 张`);
+  for(const c of legacy.play){
+    if(c.kept)items.push(`${numberLabel(c.number)} 停留`);
+    if(c.blockedBy!==undefined)items.push(`${numberLabel(c.number)} 被 ${numberLabel(c.blockedBy)} 阻挡`);
+  }
+  for(const [key,name] of Object.entries(resourceNames))if(legacy.resources[key]>999)items.push(`${name} ${legacy.resources[key]}`);
+  return items;
+}
+function recordDialog(s){
+  const {chronicle='',fame=null,notes={},legacyContext}=s.kingdomLegacyRecord??{};
+  const list=Object.entries(notes).flatMap(([number,stages])=>Object.entries(stages).map(([key,note])=>`<li><strong>${numberLabel(number)} · ${stageNames[key]}</strong><span>${e(note)}</span></li>`));
+  const counts=tableCounters(s);
+  return `<div class="kl-modal"><h2>王国记录</h2>
+    ${counts.length?form('save-counters',`<div class="kl-count-fields">${counts.map(o=>`<label>${e(o.name)}<input name="value" type="number" min="0" max="999" value="${o.value}" required></label>`).join('')}</div>`,'保存计数'):''}
+    ${form('save-record',`<label>王国手记<textarea name="value" maxlength="2000" rows="5">${e(chronicle)}</textarea></label><label>声望<input name="value" type="number" min="-9999" max="9999" value="${fame??''}"></label>`,'保存王国记录')}
+    <h3>卡牌批注</h3><p class="modal-lead">按编号和阶段填写。留空可清除对应批注。</p>
+    ${form('save-note',`<label>卡牌编号<input name="value" type="number" min="1" max="138" required></label><label>阶段<select name="value">${Object.entries(stageNames).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></label><label>批注<textarea name="value" maxlength="300" rows="2"></textarea></label>`,'保存卡牌批注')}
+    ${list.length?`<ul class="kl-notes">${list.join('')}</ul>`:''}
+    ${legacyContext?`<details class="kl-legacy"><summary>旧战役迁移记录</summary><ul>${legacyContext.map(item=>`<li>${e(item)}</li>`).join('')}</ul></details>`:''}
+    <button type="button" class="quiet" data-action="download-session">导出当前桌面</button></div>`;
+}
+const tableCounters=s=>counters.map(({kind})=>s.objects.find(o=>o.type==='token'&&o.kind===kind&&Number.isFinite(o.value)&&!o.locked)).filter(Boolean);
+function validateRecord(record){
+  if(record===undefined)return;
+  const validText=(value,max)=>typeof value==='string'&&value.length<=max;
+  const validObject=value=>value&&typeof value==='object'&&!Array.isArray(value);
+  const validNotes=notes=>validObject(notes)&&Object.entries(notes).every(([number,stages])=>
+    /^[1-9]\d{0,2}$/.test(number)&&Number(number)<=138&&validObject(stages)&&Object.entries(stages).every(([stage,note])=>Object.hasOwn(stageNames,stage)&&validText(note,300)));
+  if(!validObject(record)||!validText(record.chronicle,2000)||record.fame!==null&&(!Number.isInteger(record.fame)||Math.abs(record.fame)>9999)||!validNotes(record.notes)||
+    record.legacyContext!==undefined&&(!Array.isArray(record.legacyContext)||record.legacyContext.length>300||!record.legacyContext.every(item=>validText(item,1500))))throw new Error('王国记录无效。');
+}
+function dialog(s,action){
+  if(action==='kl-record')return recordDialog(s);
+  if(action==='kl-stickers')return `<div class="kl-modal"><h2>贴纸参考</h2><div class="kl-stickers">${kingdomLegacyAssets.stickerAssets.map(({code,src,name})=>`<figure><img src="${e(src)}" alt="${e(name)}" loading="lazy"><figcaption>${e(code)}</figcaption></figure>`).join('')}</div></div>`;
+}
+function act(s,action,value){
+  if(action==='kl-draw')return drawCards(s,4);
+  if(action==='kl-advance')return drawCards(s,2);
+  if(action==='kl-end-turn')return endTurn(s);
+  const fields=value.slice(1).split('|');
+  if(action==='kl-save-counters'){
+    const counts=tableCounters(s),values=fields.map(Number);
+    if(values.length!==counts.length||fields.some((v,i)=>!v||!Number.isInteger(values[i])||values[i]<0||values[i]>999))throw new Error('计数必须为 0–999 的整数。');
+    counts.forEach((o,i)=>o.value=values[i]);
+    return {closeDialog:true,message:'计数已保存'};
+  }
+  const record=s.kingdomLegacyRecord??={chronicle:'',fame:null,notes:{}};
+  if(action==='kl-save-record'){
+    const fame=fields.pop(),score=fame===''?null:Number(fame),chronicle=fields.join('|');
+    if(chronicle.length>2000||score!==null&&(!Number.isInteger(score)||Math.abs(score)>9999))throw new Error('请检查手记长度和声望数值。');
+    Object.assign(record,{chronicle:chronicle.trim(),fame:score});
+  }else if(action==='kl-save-note'){
+    const [raw,stage,...parts]=fields,number=Number(raw),note=parts.join('|').trim();
+    if(!Number.isInteger(number)||number<1||number>138||!Object.hasOwn(stageNames,stage)||note.length>300)throw new Error('请选择有效的编号和阶段，批注最多 300 字。');
+    if(note)(record.notes[number]??={})[stage]=note;
+    else if(record.notes[number]){
+      delete record.notes[number][stage];
+      if(!Object.keys(record.notes[number]).length)delete record.notes[number];
+    }
+  }else throw new Error('当前不能执行该王国操作。');
+  return {closeDialog:true,message:'王国记录已保存'};
+}
+
+export const kingdomLegacy={
+  id,title,subtitle,tagline:'一个王国，从十张牌开始。',players:meta.players,duration:meta.duration,create:createKingdomLegacySession,
+  coverAssetIds:[assetId(7),assetId(1),assetId(10)],prepareSession,afterOpening,journal,tableControls,dialog,act,tokens:counters,
+  helpActions:s=>s.mode==='play'&&s.objects.some(o=>o.klPile)?`<div class="kl-help-actions"><button type="button" class="quiet" data-action="rules">王国规则</button>${button('record','王国记录')}${button('stickers','贴纸参考')}</div>`:'',
+  tableLayout:s=>s.objects.some(o=>o.klPile)?layout:null,
+  viewInsets:rect=>({top:55,horizontalPadding:rect.width<=540?16:46,verticalPadding:48}),
+  layoutZoom:true,
+  deckMenuOnContext:true,
+  rotationStep:(_s,o)=>['card','deck'].includes(o.type)?180:90,
+  adjustToken(_s,o,delta){o.value=Math.max(counters.some(c=>c.kind===o.kind)?0:-999,Math.min(999,o.value+delta));},
+  tokenIcon:(_,o)=>`<span class="kl-token-value">${e(o?.value??0)}</span>${o?`<small class="kl-token-name">${e(o.name)}</small>`:''}`
+};

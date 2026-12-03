@@ -1,4 +1,5 @@
 import {createHistoryCodec} from './history.js';
+import {cardInspectionLayout} from './card-inspection.js';
 import {createRenderGate,updateRegion} from './render-regions.js';
 import {assetUrl,assetHTML} from './asset-url.js';
 import {boardImageSource,updateBoardImage} from './board-images.js';
@@ -6,7 +7,7 @@ import {deckControlsHTML,deckSearchHTML} from './deck-controls.js';
 import {canResize,resizeObjects,matchObjectSize} from './sizing.js';
 import {sharedDice,sharedTokens,sharedDieImage,sharedToken} from './shared-assets.js';
 import {SHORTCUT_STORAGE,shortcutDefinitions,defaultShortcuts,eventShortcut,bindingError,loadShortcuts,shortcutAction,deckShortcutAction,tablePanDirections,tablePanLockKey} from './shortcuts.js';
-import {deckEntries,replaceDeckEntries,flipTopCard,shuffleDeck,setDeckFace,createFixedPile,canMoveObject,adjustTokenValue,adjustDieValue,rotateHeldObject,createSession,applySetup,createDealSlot,validateDeals,assetFor,baseObject,uid,nextZ,rollDieValue,dimensions,objectsInRect,pointOnObject,drawDestination,drawFromDeck,drawDeckCard,moveDeckContents,takeDeckCard,mergeCards,shuffled,COLORS,COLOR_NAMES} from './model.js';
+import {deckEntries,deckCardRotation,replaceDeckEntries,flipTopCard,shuffleDeck,setDeckFace,createFixedPile,canMoveObject,adjustTokenValue,adjustDieValue,rotateHeldObject,createSession,applySetup,createDealSlot,validateDeals,assetFor,baseObject,uid,nextZ,rollDieValue,dimensions,objectsInRect,pointOnObject,drawDestination,drawFromDeck,drawDeckCard,moveDeckContents,takeDeckCard,mergeCards,shuffled,COLORS,COLOR_NAMES} from './model.js';
 import {gameFor,migrateSession,makeExhibit,saveEditorDraft,openEditor,addSetupProfile,switchSetupProfile,updateSetupProfile,removeSetupProfile,startOpening,hasOpeningChoice} from './project-session.js';
 import {projectStore} from './project-store.js';
 import {notify} from './notify.js';
@@ -38,6 +39,7 @@ const scene=$('#scene'),viewport=$('#viewport'),objects=$('#objects');
 const gameSurface=document.createElement('div');gameSurface.id='game-surface';gameSurface.hidden=true;viewport.append(gameSurface);
 const objectNodes=new Map();
 const edgeGuides=document.createElement('div');edgeGuides.id='card-edge-guides';edgeGuides.hidden=true;scene.append(edgeGuides);
+const tableControls=document.createElement('div');tableControls.className='table-game-controls';tableControls.hidden=true;scene.append(tableControls);
 const handView=document.createElement('section');handView.id='hand-zone';handView.hidden=true;
 handView.setAttribute('aria-label','手牌区');
 handView.innerHTML='<div id="hand-cards"></div><div class="hand-footer"><span class="hand-name"></span><strong id="hand-count" role="status"></strong><div class="hand-sort"><button data-hand-sort="suit" title="按花色整理手牌">花色</button><button data-hand-sort="number" title="按点数整理手牌">点数</button></div></div><span class="hand-empty">将卡牌拖到这里加入手牌</span>';
@@ -46,6 +48,7 @@ const handObjects=handView.querySelector('#hand-cards');
 const handSlot=document.createElement('div');handSlot.className='hand-insert-slot';handSlot.hidden=true;handSlot.setAttribute('aria-hidden','true');handView.prepend(handSlot);
 const handDragLayer=document.createElement('div');handDragLayer.id='hand-drag-layer';$('#app').append(handDragLayer);
 let handLayouts=new Map();
+let tableFitKey;
 const icons={flip:'⤾',rotate:'↻',draw:'↗',shuffle:'⤨',stack:'▱',lock:'⌑',inspect:'⤢',delete:'×'};
 function play(kind,options){sound(kind,state.settings.sound,options);}
 function playObjects(items,action='drop'){for(const cue of [...new Set(items.map(o=>objectSound(o,action)))].slice(0,3))play(cue);}
@@ -124,9 +127,10 @@ function syncObjects(){
   handView.querySelector('.hand-name').textContent=state.handZone?.name||'手牌';
   handView.querySelector('#hand-count').textContent=`${inHand.length}/${state.handZone?.capacity||8}`;
   handView.querySelector('#hand-count').setAttribute('aria-label',`手牌 ${inHand.length} 张，参考上限 ${state.handZone?.capacity||8} 张`);
-  const present=new Set(state.objects.map(o=>o.id));
+  const displayed=state.objects.filter(tableObjectVisible);
+  const present=new Set(displayed.map(o=>o.id));
   for(const [id,node] of objectNodes)if(!present.has(id)){node.remove();objectNodes.delete(id);}
-  for(const o of state.objects){
+  for(const o of displayed){
     let node=objectNodes.get(o.id);if(!node){node=document.createElement('div');node.dataset.id=o.id;node.tabIndex=0;node.setAttribute('role','button');objects.append(node);objectNodes.set(o.id,node);}
     const held=state.mode==='play'&&isHandCard(state,o),parent=held?handObjects:floatingHandCard(o)?handDragLayer:objects;
     if(node.parentNode!==parent)parent.append(node);
@@ -143,7 +147,7 @@ function syncObjects(){
       node.dataset.signature=signature;
     }
     const {w,h}=dimensions(state,o);
-    node.dataset.gameRole=o.ihRole||o.oddRole||'';
+    node.dataset.gameRole=o.ihRole||o.oddRole||o.frRole||(state.gameId==='friday'&&o.type==='token'?o.kind:'')||'';
     node.dataset.assetGroup=assetFor(state,o.assetId)?.group||'';
     node.className=`table-object ${o.type} ${held?'in-hand':''} ${o.type==='deal'&&o.layout==='deck'?'deck generated-pile':''} ${o.fixedPosition?'fixed-position':''} ${sharedToken(o.kind)?'shared-token':''} ${o.type==='token'&&o.kind?.startsWith('ih-')?'ih-square-marker':''} ${o.faceUp===false?'face-down':''} ${selected.has(o.id)?'selected':''} ${o.locked?'locked':''} ${drag?.ids?.includes(o.id)?'dragging':''} ${rolling.has(o.id)?'rolling':''}`;
     if(spread)node.classList.add('spread-pile');
@@ -158,7 +162,13 @@ function syncObjects(){
     }
     const positionLabel=o.fixedPosition?(o.type==='card'?'，位置固定':'，固定牌位'):'';
     node.setAttribute('aria-label',`${objectName(o)}${o.type==='die'?'，点数 '+o.value:o.type==='token'&&Number.isFinite(o.value)?'，数值 '+o.value:''}${positionLabel}${o.locked?'，已锁定':''}`);
-    if(o.type==='deck'){const img=node.querySelector('.deck-top img');if(img)img.src=texture(o.cards.at(-1),o.faceUp);}
+    if(o.type==='deck'){
+      const img=node.querySelector('.deck-top img');
+      if(img){
+        img.src=texture(o.cards.at(-1),o.faceUp);
+        img.style.transform=o.cardRotations?.at(-1)?`rotate(${o.cardRotations.at(-1)}deg)`:'';
+      }
+    }
   }
   if(!handView.hidden)for(const [i,o] of inHand.entries()){
     const node=objectNodes.get(o.id);if(handObjects.children[i]!==node)handObjects.insertBefore(node,handObjects.children[i]||null);
@@ -177,6 +187,8 @@ function render({fitView=false}={}){
   const surface=state.mode==='play'&&!state.awaitingOpening?game()?.playSurface?.(state)||'':'';
   gameSurface.hidden=!surface;viewport.classList.toggle('guided-table',!!surface);$('#app').classList.toggle('guided-play',!!surface);
   scene.inert=!!surface;updateRegion(gameSurface,assetHTML(surface));
+  const onTable=state.mode==='play'&&!state.awaitingOpening&&!surface?game()?.tableControls?.(state)||'':'';
+  tableControls.hidden=!onTable;updateRegion(tableControls,assetHTML(onTable));
   if($('#modal').open&&$('#modal').dataset.kind==='game')renderGameDialog();
   if($('#modal').open&&$('#modal').dataset.kind==='deck-search')renderDeckSearch();
   updateRegion($('#table-settings-content'),settingsHTML());
@@ -189,13 +201,18 @@ function render({fitView=false}={}){
   $('.table-toolbar .tiny-label').textContent=state.mode==='edit'?'正在编辑':'正在游玩';
   $('.table-toolbar h2').textContent=state.name;
   $('[data-action="blank-table"]').classList.toggle('hidden',state.mode!=='edit');
-  const zones=tableLayout()?.zones||[];
+  const layout=tableLayout(),zones=layout?.zones||[];
+  viewport.classList.toggle('has-table-backdrop',!!layout?.backdrop);
+  if(layout?.backdrop)viewport.style.setProperty('--table-backdrop',`url(${JSON.stringify(assetUrl(layout.backdrop))})`);
+  else viewport.style.removeProperty('--table-backdrop');
   scene.classList.toggle('blank-table',!zones.length);
   scene.dataset.game=state.gameId;
   updateRegion($('#game-zones'),zones.map(z=>`<div class="zone ${escape(z.className)}" ${z.box?`style="left:${z.box[0]}px;top:${z.box[1]}px;width:${z.box[2]}px;height:${z.box[3]}px"`:''}><span>${escape(z.label)}</span><small>${escape(z.subtitle)}</small></div>`).join(''));
   $$('[data-action="undo"]').forEach(button=>button.disabled=!history.length);
   $$('[data-action="redo"]').forEach(button=>button.disabled=!future.length);
-  if(fitView)fit();else updateBoardImages();
+  const refit=layout?.fitKey!==undefined&&layout.fitKey!==tableFitKey;
+  tableFitKey=layout?.fitKey;
+  if(fitView||refit)fit();else updateBoardImages();
 }
 function updateBoardImages(){
   for(const object of state.objects){
@@ -358,7 +375,16 @@ function renderInspector(force=true){
   if($('#modal').open&&$('#modal').dataset.kind==='properties')updateRegion($('#modal-content'),html,{force});
 }
 function settingsHTML(){return `<div class="project-fields"><h3>项目资料</h3><label>游戏名称<input data-meta="name" maxlength="100" value="${escape(state.name)}"></label><label>一句话介绍<textarea data-meta="description" maxlength="1000" rows="2">${escape(state.meta?.description)}</textarea></label><div class="project-field-pair"><label>人数<input data-meta="players" maxlength="100" placeholder="例如 2–4 人" value="${escape(state.meta?.players)}"></label><label>时长<input data-meta="duration" maxlength="100" placeholder="例如 20 分钟" value="${escape(state.meta?.duration)}"></label></div><label>规则说明<textarea data-meta="rules" maxlength="20000" rows="4" placeholder="写下你的游戏玩法…">${escape(state.meta?.rules)}</textarea></label><button class="full-width quiet" data-action="plaza">返回作品广场</button></div><div class="inspector-section table-settings"><h3>桌布与交互</h3><label class="toggle-row"><span>操作音效</span><input type="checkbox" data-setting="sound" ${state.settings.sound?'checked':''}><i></i></label><label class="toggle-row"><span>显示网格</span><input type="checkbox" data-setting="grid" ${state.settings.grid?'checked':''}><i></i></label><label class="toggle-row"><span>${escape(game()?.snapLabel||'网格吸附')}</span><input type="checkbox" data-setting="snap" ${state.settings.snap?'checked':''}><i></i></label><label class="range-row"><span>摆放自然错位 <b>${state.settings.scatter}°</b></span><input type="range" min="0" max="12" value="${state.settings.scatter}" data-setting="scatter"></label><div class="theme-picker">${[['forest','苔绿'],['linen','亚麻'],['night','深夜']].map(([v,n])=>`<button data-theme="${v}" class="${state.settings.theme===v?'active':''}" title="${n}"><i class="${v}"></i>${n}</button>`).join('')}</div></div>`;}
-function transformScene(){scene.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;$('#zoom-label').textContent=`${Math.round(zoom*100)}%`;renderDeckDrawTools();updateBoardImages();syncFloatingHandCard();}
+function transformScene(){
+  const layoutZoom=game()?.layoutZoom&&CSS.supports('zoom','1');
+  scene.style.zoom=layoutZoom?String(zoom):'';
+  // CSS zoom scales translations too. Keep pan and pointer coordinates in screen pixels.
+  scene.style.transform=layoutZoom?`translate(${pan.x/zoom}px,${pan.y/zoom}px)`:`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
+  const label=`${Math.round(zoom*100)}%`;
+  $('#zoom-label').textContent=label;
+  $('#play-zoom-label').textContent=label;
+  renderDeckDrawTools();updateBoardImages();syncFloatingHandCard();
+}
 function canPanTable(){return state.mode==='play'&&!state.awaitingOpening&&!tablePanLocked&&!drag&&!$('#app').hidden&&!$('#modal').open;}
 function releaseSpacePan(){spaceDown=false;viewport.classList.remove('space-pan');}
 function stopTablePan(){
@@ -419,9 +445,13 @@ function fitObjects(items){
   transformScene();
 }
 function tableLayout(){const provider=game();return provider?.tableLayout?.(state)||provider;}
-function fitTable(items){const bounds=tableLayout()?.tableBounds;fitObjects(bounds?[...items,{...bounds,rotation:0}]:items);}
+function tableObjectVisible(o){return game()?.tableObjectVisible?.(state,o)!==false;}
+function fitTable(items){
+  const bounds=tableLayout()?.tableBounds,displayed=items.filter(tableObjectVisible);
+  fitObjects(bounds?[...displayed,{...bounds,rotation:0}]:displayed);
+}
 function fit(){fitTable(state.objects);}
-function resetView(){fitTable((state.setup||state.initialSetup)?.objects||state.objects);}
+function resetView(){fitTable(game()?.tableObjectVisible?state.objects:(state.setup||state.initialSetup)?.objects||state.objects);}
 function snapObject(o){if(o.type==='token'&&game()?.onTokenDrop)return game().onTokenDrop(state,o);if(!state.settings.snap)return;if(game()?.onDrop){game().onDrop(state,o,{zoom});return;}o.x=Math.round(o.x/40)*40;o.y=Math.round(o.y/40)*40;}
 
 function overHand(e,o){
@@ -541,11 +571,11 @@ function roll(){
 }
 function shuffle(){const deck=primary();if(deck?.type!=='deck'||deck.locked||deck.cards.length<2)return;mutate(()=>shuffleDeck(deck),{audio:'shuffle'});const node=objectNodes.get(deck.id);node?.animate([{transform:`translate(-50%,-50%) rotate(${deck.rotation}deg)`},{transform:`translate(-35%,-50%) rotate(${deck.rotation+8}deg)`,offset:.3},{transform:`translate(-65%,-50%) rotate(${deck.rotation-8}deg)`,offset:.65},{transform:`translate(-50%,-50%) rotate(${deck.rotation}deg)`}],{duration:450});notify('牌堆已洗匀');}
 function stack(){const eligible=selection().filter(o=>['card','deck'].includes(o.type)&&!o.locked);if(eligible.length<2){notify('按住 Shift 选择至少两张卡牌或牌堆，再合并');return;}mutate(()=>{const deck=mergeCards(state,[...selected]);if(deck)selected=new Set([deck.id]);},{audio:'card-drop'});}
-function spread(){const deck=primary();if(deck?.type!=='deck'||deck.locked||!deck.cards.length)return;if(state.objects.some(o=>o.type==='deal'&&o.sourceKey===deck.setupKey)){notify('这个牌堆关联了初始牌位，请先移除这些牌位再展开');return;}mutate(()=>{const ids=[];deckEntries(deck).forEach(({assetId,faceUp},i)=>{const o={...baseObject('card',deck.x+(i%5)*185,deck.y+Math.floor(i/5)*265,nextZ(state)+i),assetId,faceUp,rotation:(Math.random()-.5)*state.settings.scatter*2};state.objects.push(o);ids.push(o.id);});if(deck.fixedPosition)replaceDeckEntries(deck,[]);else state.objects=state.objects.filter(o=>o.id!==deck.id);selected=new Set(ids);},{audio:'spread'});}
+function spread(){const deck=primary();if(deck?.type!=='deck'||deck.locked||!deck.cards.length)return;if(state.objects.some(o=>o.type==='deal'&&o.sourceKey===deck.setupKey)){notify('这个牌堆关联了初始牌位，请先移除这些牌位再展开');return;}mutate(()=>{const ids=[];deckEntries(deck).forEach(({assetId,faceUp,rotation},i)=>{const o={...baseObject('card',deck.x+(i%5)*185,deck.y+Math.floor(i/5)*265,nextZ(state)+i),assetId,faceUp,rotation:rotation??(Math.random()-.5)*state.settings.scatter*2};state.objects.push(o);ids.push(o.id);});if(deck.fixedPosition)replaceDeckEntries(deck,[]);else state.objects=state.objects.filter(o=>o.id!==deck.id);selected=new Set(ids);},{audio:'spread'});}
 function undo(redo=false){const from=redo?future:history,to=redo?history:future;if(!from.length)return;to.push(historyCodec.capture(state));state=historyCodec.restore(from.pop());setAudioEnabled(state.settings.sound);selected.clear();rolling.clear();render();save();notify(redo?'已重做':'已撤销');}
 function remove(){const deck=primary();if(state.mode==='play'&&selected.size===1&&deck?.type==='deck'){if(deck.locked||!deck.cards.length)return;mutate(()=>takeDeckCard(deck),{audio:'card-pickup'});return;}const items=selection().filter(isMovable);if(!items.length)return;mutate(()=>{const ids=new Set(items.map(o=>o.id)),keys=new Set(items.filter(o=>o.type==='deck').map(o=>o.setupKey).filter(Boolean));state.objects=state.objects.filter(o=>!ids.has(o.id)&&!(o.type==='deal'&&keys.has(o.sourceKey)));selected.clear();},{audio:()=>playObjects(items,'pickup')});}
 function duplicate(){
-  const deck=primary();if(state.mode==='play'&&selected.size===1&&deck?.type==='deck'){if(deck.locked||!deck.cards.length)return;const entry=deckEntries(deck).at(-1),{w,h}=dimensions(state,deck);mutate(()=>{const card={...baseObject('card',deck.x+45,deck.y+45,nextZ(state)),...entry,width:w,height:h,rotation:deck.rotation};state.objects.push(card);selected=new Set([card.id]);},{audio:'card-drop'});return;}
+  const deck=primary();if(state.mode==='play'&&selected.size===1&&deck?.type==='deck'){if(deck.locked||!deck.cards.length)return;const entry=deckEntries(deck).at(-1),{w,h}=dimensions(state,deck);mutate(()=>{const card={...baseObject('card',deck.x+45,deck.y+45,nextZ(state)),...entry,width:w,height:h,rotation:entry.rotation??deck.rotation};state.objects.push(card);selected=new Set([card.id]);},{audio:'card-drop'});return;}
   const items=selection().filter(o=>state.mode==='edit'||!o.fixedPosition);if(!items.length)return;
   const keys=new Map(items.filter(o=>o.type==='deck'&&o.setupKey).map(o=>[o.setupKey,uid()]));
   const drawKeys=new Map(items.filter(o=>o.drawKey).map(o=>[o.drawKey,uid()]));
@@ -605,7 +635,7 @@ function renderShortcutHints(){
   $('#play-help').title='查看和设置快捷键 · '+shortcuts.help;
 }
 function help(){
-  openModal(`<span class="section-eyebrow">A LITTLE GUIDE</span><h2>操作与快捷键</h2><p class="modal-lead">点击快捷键后按下新组合，立即保存。所有游戏共用此设置。</p><p id="shortcut-feedback" role="status" aria-live="polite"></p><div class="shortcut-settings">${shortcutDefinitions.map(d=>`<label><span>${d.label}</span><input data-shortcut="${d.id}" aria-label="${d.label}快捷键" value="${escape(shortcuts[d.id])}" readonly autocomplete="off" spellcheck="false"></label>`).join('')}</div><button class="full-width quiet" data-action="reset-shortcuts">恢复默认快捷键</button><h3>鼠标与基础操作</h3><div class="shortcut-list">${[
+  openModal(`<span class="section-eyebrow">A LITTLE GUIDE</span><h2>操作与快捷键</h2>${game()?.helpActions?.(state)||''}<p class="modal-lead">点击快捷键后按下新组合，立即保存。所有游戏共用此设置。</p><p id="shortcut-feedback" role="status" aria-live="polite"></p><div class="shortcut-settings">${shortcutDefinitions.map(d=>`<label><span>${d.label}</span><input data-shortcut="${d.id}" aria-label="${d.label}快捷键" value="${escape(shortcuts[d.id])}" readonly autocomplete="off" spellcheck="false"></label>`).join('')}</div><button class="full-width quiet" data-action="reset-shortcuts">恢复默认快捷键</button><h3>鼠标与基础操作</h3><div class="shortcut-list">${[
     ['Esc','关闭弹窗 / 取消选择；游玩时显示编辑入口'],['拖动物件','拿起、移动、松手摆放'],['空白处左键拖动','框选多个部件'],['Shift + 点击 / 框选','追加选择多个物件'],['W / A / S / D','游玩时向上 / 左 / 下 / 右移动视角，按住持续移动'],[tablePanLockKey,'游玩时锁定 / 解锁桌面平移'],['空格 + 左键拖动','平移桌面'],['中键拖动','编辑时平移桌面'],['悬停物件 + 滚轮','旋转部件；骰子和数值标记增减值'],['Ctrl + 滚轮','缩放桌面'],['数值标记上滚轮','调整数值，遵守游戏范围'],['双击卡牌 / 牌堆 / 骰子','卡牌翻面 / 只翻顶牌 / 投掷'],['选中骰子 + 数字键','切换骰面；0 = 10 点，优先于适应桌面'],['游玩时点击 / 拖动 / 长按牌堆','选择顶牌 / 拖走顶牌 / 打开牌堆菜单'],['编辑时拖动牌堆','移动整叠'],['拖到牌堆中央','自动加入牌堆，无需按 Alt'],['拖到单张卡牌中央','吸附对齐；按 Alt 合并为牌堆'],['右键物件','查看卡牌详情或物件属性']
   ].map(([k,v])=>`<div><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div><p class="subtle-note">快捷键保存在当前浏览器，Ctrl 组合也支持 Command 键。Tab 切换输入框，Esc 关闭窗口。</p>`);
 }
@@ -616,14 +646,14 @@ function storeShortcuts(next){
 
 function inspect(){
   const o=primary();if(!o)return;
+  const {w,h}=dimensions(state,o),layout=cardInspectionLayout(w,h,o.type==='deck'?deckCardRotation(o)??o.rotation:o.rotation);
+  const art=(id,face)=>`<div class="large-card" style="--card-ratio:${layout.ratio}"><div class="large-card-art" style="width:${layout.artWidth}%;height:${layout.artHeight}%;transform:translate(-50%,-50%) rotate(${layout.angle}deg)">${cardArt(id,face)}</div></div>`;
   if(game()?.singleFaceCard?.(o)){
-    const {w,h}=dimensions(state,o);
-    openModal(`<h2>${escape(objectName(o))}</h2><div class="large-card" style="--card-ratio:${w/h}">${cardArt(o.assetId,true)}</div>`,w>h);
+    openModal(`<h2>${escape(objectName(o))}</h2>${art(o.assetId,true)}`,layout.ratio>1);
     return;
   }
   if(o.type==='card'||o.type==='deck'&&o.cards.length){
-    const {w,h}=dimensions(state,o);
-    openModal(`<span class="section-eyebrow">${escape(objectName(o))}</span><h2>${o.faceUp?'卡牌正面':'卡牌背面'}</h2><div class="large-card" style="--card-ratio:${w/h}">${cardArt(o.type==='deck'?o.cards.at(-1):o.assetId,o.faceUp)}</div><button class="primary-button" data-action="inspect-flip">⤾ 查看另一面</button>${state.mode==='edit'?'<button class="full-width quiet" data-action="properties">编辑卡牌属性 ↗</button>':''}`,w>h);
+    openModal(`<span class="section-eyebrow">${escape(objectName(o))}</span><h2>${o.faceUp?'卡牌正面':'卡牌背面'}</h2>${art(o.type==='deck'?o.cards.at(-1):o.assetId,o.faceUp)}<button class="primary-button" data-action="inspect-flip">⤾ ${state.settings.keepCardRotation?'翻到另一面':'查看另一面'}</button>${state.mode==='edit'?'<button class="full-width quiet" data-action="properties">编辑卡牌属性 ↗</button>':''}`,layout.ratio>1);
   }else if(o.type==='board')openModal(`<h2>${escape(objectName(o))}</h2><img class="large-board" src="${escape(texture(o.assetId))}" alt="版图">`,true);
   else notify('在右侧面板中调整物件属性');
 }
@@ -858,7 +888,6 @@ viewport.addEventListener('pointermove',e=>{
     if(!deck?.cards.length){endDrag(e,true);return;}
     checkpoint();
     const card=drawFromDeck(state,deck,undefined,deck);
-    card.x=deck.x;card.y=deck.y;card.rotation=deck.rotation;
     selected=new Set([card.id]);drag.kind='object';drag.ids=[card.id];drag.starts=[{id:card.id,x:card.x,y:card.y,rotation:card.rotation}];drag.checkpointed=true;
     drag.heldId=card.id;
     render();
@@ -890,7 +919,8 @@ function planCardDrop(moving,ids,forceMerge,point,sourceId){
     const intent=provider.cardDropIntent(state,moving,{...point,source});
     if(intent)return intent;
   }
-  return cardDropPlan(state,moving,ids,{
+  const excluded=provider?.tableObjectVisible?[...ids,...state.objects.filter(o=>!tableObjectVisible(o)).map(o=>o.id)]:ids;
+  return cardDropPlan(state,moving,excluded,{
     forceMerge,placementWithoutSnap:provider?.placementWithoutSnap,placementFor:(s,o)=>provider?.cardPlacement?.(s,o,{zoom})
   });
 }
@@ -926,7 +956,7 @@ function updateCardSnapPreview(merge=drag?.alt){
 function updateMarquee(e){
   const r=viewport.getBoundingClientRect(),left=Math.max(0,Math.min(drag.sx,e.clientX)-r.left),top=Math.max(0,Math.min(drag.sy,e.clientY)-r.top),right=Math.min(r.width,Math.max(drag.sx,e.clientX)-r.left),bottom=Math.min(r.height,Math.max(drag.sy,e.clientY)-r.top);
   const marquee=$('#selection-marquee');marquee.hidden=false;marquee.style.cssText=`left:${left}px;top:${top}px;width:${right-left}px;height:${bottom-top}px`;
-  const matches=objectsInRect(state,{left:(left-pan.x)/zoom,top:(top-pan.y)/zoom,right:(right-pan.x)/zoom,bottom:(bottom-pan.y)/zoom}).filter(o=>!rolling.has(o.id));
+  const matches=objectsInRect(state,{left:(left-pan.x)/zoom,top:(top-pan.y)/zoom,right:(right-pan.x)/zoom,bottom:(bottom-pan.y)/zoom}).filter(o=>!rolling.has(o.id)&&tableObjectVisible(o));
   selected=new Set([...(drag.add?drag.selected:[]),...matches.map(o=>o.id)]);renderSelection();
 }
 function endDrag(e,cancelled=false){
@@ -1018,8 +1048,8 @@ viewport.addEventListener('contextmenu',e=>{
   e.preventDefault();if(drag?.kind==='deck-menu')return;
   if(drag)endDrag({pointerId:drag.pointerId},true);
   const o=state.objects.find(x=>x.id===node.dataset.id);if(!o)return;
-  const deckActions=o.type==='deck'&&state.mode==='play'&&!o.locked&&game()?.deckActions?.(state,o)?.length;
-  if(deckActions)deckMenuId=o.id;
+  const provider=game();
+  if(o.type==='deck'&&state.mode==='play'&&!o.locked&&(provider?.deckMenuOnContext||provider?.deckActions?.(state,o)?.length))deckMenuId=o.id;
   select(o);
   if(o.type==='deck'&&state.mode==='play'&&currentDeckScope()==='pile')renderDeckDrawTools();
   else if(game()?.singleFaceCard?.(o)||o.type==='card'||o.type==='deck'&&currentDeckScope()==='top'&&o.cards.length)inspect();

@@ -47,6 +47,57 @@ test('profile switching, restarting, JSON saves and edited fixed orders remain v
   assert.deepEqual(pile(opened,'draw').cards,draw.cards);assert.equal(pile(opened,'draw').x,240);assert.deepEqual(pile(opened,'pirate-1').cards,pirate.cards);
 });
 
+test('legacy progress and openings relocate stock slots without resetting cards or custom positions',()=>{
+  const s=createProject('friday');
+  const fresh=structuredClone(s);
+  delete s.fridayLayoutVersion;
+  Object.assign(pile(s,'phase'),{x:1070,y:215,width:112,height:204,rotation:0});
+  Object.assign(pile(s,'draw'),{x:180,y:215});
+  Object.assign(pile(s,'hazard'),{x:540,y:215}); // Authored position.
+  const opening=s.setupProfiles[0].setup.objects.find(o=>o.frRole==='aging');
+  Object.assign(opening,{x:880,y:215});
+  token(s,'life').value=12;
+  begin(s);
+  drawFridayCard(s);
+  const loose=s.objects.find(o=>o.frRole==='combat');
+  Object.assign(loose,{x:115,y:580,rotation:90});
+  const upgraded=migrateSession(JSON.parse(JSON.stringify(s)));
+  const rect=o=>[o.x,o.y,o.width,o.height,o.rotation];
+  assert.deepEqual(rect(pile(upgraded,'phase')),rect(pile(fresh,'phase')));
+  assert.deepEqual(rect(pile(upgraded,'draw')),rect(pile(fresh,'draw')));
+  assert.deepEqual([pile(upgraded,'hazard').x,pile(upgraded,'hazard').y],[540,215]);
+  assert.deepEqual(rect(upgraded.setupProfiles[0].setup.objects.find(o=>o.frRole==='aging')),rect(pile(fresh,'aging')));
+  assert.deepEqual(cards(upgraded),cards(s));
+  assert.equal(token(upgraded,'life').value,12);
+  const moved=upgraded.objects.find(o=>o.id===loose.id);
+  assert.notEqual(moved.y,loose.y);
+  assert.equal(moved.rotation,90);
+  assert.equal(moved.faceUp,loose.faceUp);
+  assert.deepEqual(migrateSession(upgraded),upgraded);
+});
+
+test('compact view hides unused slots and expands only for live battle cards',()=>{
+  const s=createFridaySession(()=>.5);
+  const shown=role=>friday.tableObjectVisible(s,pile(s,role));
+  const framing=()=>friday.tableLayout(s).fitKey;
+  const initial=framing();
+  for(const role of ['active','choice-1','choice-2','removed','defeated'])assert.equal(shown(role),false,role);
+  revealFridayHazards(s);
+  assert.equal(shown('choice-1'),true);
+  assert.equal(framing(),initial);
+  chooseFridayHazard(s,'1');
+  assert.equal(shown('choice-1'),false);
+  assert.equal(shown('active'),true);
+  assert.equal(shown('removed'),true);
+  drawFridayCard(s);
+  assert.notEqual(framing(),initial);
+  finishFridayBattle(s,true);
+  assert.equal(shown('active'),false);
+  assert.equal(framing(),initial);
+  s.mode='edit';
+  assert.equal(shown('defeated'),true);
+});
+
 test('hazards reveal two, keep the choice and discard the unchosen without duplication',()=>{
   const s=createFridaySession(()=>.5),before=cards(s).sort();revealFridayHazards(s);
   const chosen=pile(s,'choice-2').cards[0],other=pile(s,'choice-1').cards[0];

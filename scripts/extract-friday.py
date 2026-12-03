@@ -78,8 +78,17 @@ for i,(name,free,value) in enumerate(pirates):
 for name,sheet,n in [('green','8a',2),('yellow','8a',1),('red','3a',1)]:
     add('phase-'+name,{'green':'绿色阶段','yellow':'黄色阶段','red':'红色阶段'}[name],'phase',sheet,n)
 
-for code,name,box in [('hazard','危险',(38,762,1194,1934)),('robinson','鲁宾逊',(1278,762,2434,1934)),('aging','衰老',(38,2232,1194,3406))]:
-    assets.append(dict(id='fr-mat-'+code,type='board',name=name+'放置图板',group='mat',groupLabel=labels['mat'],width=255,height=259,front=save(page('8a').crop(box),'mat-'+code)))
+with Image.open(SOURCE / 'board.jpg') as board:
+    # Coordinates are measured on a 550-by-550 reference of the square source.
+    for code,name,box in [('hazard','危险',(18,420,129,533)),('robinson','鲁宾逊',(420,420,531,533)),('aging','衰老',(284,51,397,163))]:
+        bounds = tuple(round(coord * board.size[i % 2] / 550) for i, coord in enumerate(box))
+        mat = board.crop(bounds)
+        mat.thumbnail((768, 768), Image.Resampling.LANCZOS)
+        assets.append(dict(id='fr-mat-'+code,type='board',name=name+'放置图板',group='mat',groupLabel=labels['mat'],width=255,height=259,front=save(mat,'mat-'+code)))
+
+with Image.open(SOURCE / 'background.jpg') as background:
+    background.thumbnail((2560, 1280), Image.Resampling.LANCZOS)
+    save(background, 'background')
 
 leaf=page('8a').crop((1600,2550,1748,2718)).convert('RGBA')
 # The supplied leaf has a white background; alpha preserves its original art.

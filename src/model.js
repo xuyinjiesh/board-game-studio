@@ -13,12 +13,16 @@ export const deckCapacity=o=>o.maxCards??500;
 export const canReceiveCards=(deck,count)=>deck.type==='deck'&&!deck.locked&&deck.cards.length+count<=deckCapacity(deck);
 export function createFixedPile(x,y){return {...baseObject('deck',x,y),name:'固定牌位',cards:[],fixedPosition:true,snapCards:true,maxCards:1,faceUp:true,width:CARD_W,height:CARD_H};}
 // Keep each card's live face separate from the opening's fixed-face policy.
-export const deckEntries=deck=>deck.cards.map((assetId,i)=>({assetId,faceUp:deck.cardFaces?.[i]??deck.faceUp!==false}));
+const normalizeRotation=angle=>((angle%360)+360)%360;
+export const deckCardRotation=(deck,index=deck.cards.length-1)=>deck.cardRotations?.[index]===undefined?undefined:normalizeRotation(deck.rotation+deck.cardRotations[index]);
+export const deckEntries=deck=>deck.cards.map((assetId,i)=>({assetId,faceUp:deck.cardFaces?.[i]??deck.faceUp!==false,...(deck.cardRotations?{rotation:deckCardRotation(deck,i)}:{})}));
 export function replaceDeckEntries(deck,entries){
   deck.cards=entries.map(card=>card.assetId);
   if(entries.length)deck.faceUp=entries.at(-1).faceUp;
   if(entries.some(card=>card.faceUp!==deck.faceUp))deck.cardFaces=entries.map(card=>card.faceUp);
   else delete deck.cardFaces;
+  // Keep turns relative to the pile so rotating a whole pile still works.
+  if(deck.cardRotations||entries.some(card=>card.rotation!==undefined))deck.cardRotations=entries.map(card=>normalizeRotation((card.rotation??deck.rotation)-deck.rotation));
 }
 export function takeDeckCard(deck,index=deck.cards.length-1){
   if(index<0||index>=deck.cards.length)return null;
@@ -96,7 +100,7 @@ export function drawFromDeck(state,deck,faceUp,destination){
 export function moveDeckContents(state,source,destination){
   if(source?.type!=='deck'||source.locked||!source.cards.length||!state.objects.includes(source))throw new Error('来源牌堆为空、已锁定或已移除');
   if(state.mode==='edit'&&state.objects.some(o=>o.type==='deal'&&o.sourceKey===source.setupKey))throw new Error('这个牌堆关联了初始牌位，请先移除这些牌位再移动全部');
-  const entries=deckEntries(source);
+  const entries=deckEntries(source).map(entry=>state.settings?.keepCardRotation?{...entry,rotation:entry.rotation??source.rotation}:entry);
   let target=destination?.deck;
   if(target){
     if(target===source)throw new Error('请选择其他牌堆');
@@ -115,7 +119,7 @@ export function drawDeckCard(state,deck,index,faceUp,destination){
   if(deck.locked||!Number.isInteger(index)||index<0||index>=deck.cards.length)return null;
   destination??=drawDestination(state,deck);
   if(destination.deck){const target=destination.deck;if(target===deck||!canReceiveCards(target,1))throw new Error('目标牌堆无法接收卡牌');const entry=takeDeckCard(deck,index);if(faceUp!==undefined)entry.faceUp=faceUp;appendDeckEntries(target,[entry]);return target;}
-  const entry=takeDeckCard(deck,index),card={...baseObject('card',destination.x,destination.y,nextZ(state)),...entry,faceUp:faceUp??entry.faceUp,rotation:destination.rotation??0,...(deck.ihRole&&deck.maxCards===1?{ihRole:deck.ihRole}:{}),...(deck.width?{width:deck.width}:{}),...(deck.height?{height:deck.height}:{})};state.objects.push(card);return card;
+  const entry=takeDeckCard(deck,index),card={...baseObject('card',destination.x,destination.y,nextZ(state)),...entry,faceUp:faceUp??entry.faceUp,rotation:entry.rotation??destination.rotation??0,...(deck.ihRole&&deck.maxCards===1?{ihRole:deck.ihRole}:{}),...(deck.width?{width:deck.width}:{}),...(deck.height?{height:deck.height}:{})};state.objects.push(card);return card;
 }
 export function mergeCards(state,ids,{targetId,position='top'}={}){
   if(!['top','bottom'].includes(position))return null;
@@ -124,6 +128,11 @@ export function mergeCards(state,ids,{targetId,position='top'}={}){
   const fixed=selected.filter(o=>o.fixedPosition);
   const destination=targetId===undefined?null:selected.find(o=>o.id===targetId&&o.type==='deck');
   if(targetId!==undefined&&!destination)return null;
+  const preserveRotation=state.settings?.keepCardRotation||selected.some(o=>o.cardRotations);
+  const entriesFor=o=>{
+    const entries=o.type==='deck'?deckEntries(o):[{assetId:o.assetId,faceUp:o.faceUp!==false}];
+    return preserveRotation?entries.map(entry=>({...entry,rotation:entry.rotation??o.rotation})):entries;
+  };
   const sources=selected.filter(o=>o.type==='deck'&&state.objects.some(slot=>slot.type==='deal'&&slot.sourceKey===o.setupKey));
   if(sources.length>1)return null;
   if(fixed.length||destination){
@@ -137,7 +146,7 @@ export function mergeCards(state,ids,{targetId,position='top'}={}){
       for(const o of state.objects)if(o.drawTarget?.mode==='deck'&&incomingKeys.has(o.drawTarget.deckKey))o.drawTarget.deckKey=deck.drawKey;
       if(deck.drawTarget?.mode==='deck'&&deck.drawTarget.deckKey===deck.drawKey)delete deck.drawTarget;
     }
-    const entries=incoming.flatMap(o=>o.type==='deck'?deckEntries(o):[{assetId:o.assetId,faceUp:o.faceUp!==false}]);
+    const entries=incoming.flatMap(entriesFor);
     if(position==='bottom')replaceDeckEntries(deck,[...entries,...deckEntries(deck)]);
     else appendDeckEntries(deck,entries);
     state.objects=state.objects.filter(o=>!incoming.includes(o));
@@ -148,7 +157,7 @@ export function mergeCards(state,ids,{targetId,position='top'}={}){
   if(cards.length>deckCapacity(policy))return null;
   const deck={...baseObject('deck',target.x,target.y,nextZ(state)),cards,faceUp:target.faceUp,rotation:target.rotation,name:policy.type==='deck'?policy.name:'组合牌堆',...(policy.setupOrder?{setupOrder:policy.setupOrder}:{}),...(policy.setupFace?{setupFace:policy.setupFace}:{}),...(policy.setupKey?{setupKey:policy.setupKey}:{}),...(policy.setupHideEmpty?{setupHideEmpty:true}:{}),...(policy.drawKey?{drawKey:policy.drawKey}:{}),...(policy.drawTarget?{drawTarget:structuredClone(policy.drawTarget)}:{})};
   const oldKeys=new Set(selected.map(o=>o.drawKey).filter(Boolean));
-  replaceDeckEntries(deck,selected.flatMap(o=>o.type==='deck'?deckEntries(o):[{assetId:o.assetId,faceUp:o.faceUp!==false}]));
+  replaceDeckEntries(deck,selected.flatMap(entriesFor));
   if(policy.maxCards!==undefined)deck.maxCards=policy.maxCards;
   if(policy.snapCards!==undefined)deck.snapCards=policy.snapCards;
   deck.drawKey||=oldKeys.values().next().value;
@@ -176,6 +185,7 @@ export function validateSession(raw){
     if(['card','board'].includes(o.type)&&!assets.has(o.assetId))throw new Error('存档缺少图片资产');
     if(o.type==='deck'&&(!Array.isArray(o.cards)||o.cards.length>500||o.cards.some(id=>!assets.has(id))))throw new Error('牌堆数据无效');
     if(o.cardFaces!==undefined&&(o.type!=='deck'||!Array.isArray(o.cardFaces)||o.cardFaces.length!==o.cards.length||o.cardFaces.some(face=>typeof face!=='boolean')||o.cards.length&&o.cardFaces.at(-1)!==(o.faceUp!==false)))throw new Error('牌堆卡牌朝向无效');
+    if(o.cardRotations!==undefined&&(o.type!=='deck'||!Array.isArray(o.cardRotations)||o.cardRotations.length!==o.cards.length||o.cardRotations.some(angle=>!finite(angle,0,360)||angle===360)))throw new Error('牌堆卡牌旋转角度无效');
     if(o.type==='die'&&(!Array.isArray(o.faces)||![6,12].includes(o.faces.length)||o.faces.some(v=>!finite(v,1,100))||!o.faces.includes(o.value)||!Object.hasOwn(COLORS,o.color)))throw new Error('骰子数据无效');
     if(o.skin!==undefined&&(o.type!=='die'||!sharedDice.some(d=>d.skin===o.skin&&o.faces.length===d.faces.length&&o.faces.every(v=>d.faces.includes(v)))))throw new Error('骰子外观无效');
     if(o.type==='token'&&(typeof o.kind!=='string'||o.kind.length>100||o.kind==='custom'&&!assets.has(o.assetId)))throw new Error('标记数据无效');
@@ -205,6 +215,7 @@ export function validateSession(raw){
   }
   validateDeals(raw.objects);
   if(!finite(raw.settings.scatter,0,12)||!['forest','linen','night'].includes(raw.settings.theme)||!['play','edit'].includes(raw.mode))throw new Error('桌面设置无效');
+  if(raw.settings.keepCardRotation!==undefined&&typeof raw.settings.keepCardRotation!=='boolean')throw new Error('保留卡牌朝向的设置无效');
   if(typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>100)throw new Error('项目名称无效');
   if(raw.setupDraft!==undefined&&(typeof raw.setupDraft!=='string'||raw.setupDraft.length>1000000))throw new Error('初始设置草稿无效或过大');
   if(raw.awaitingOpening!==undefined&&typeof raw.awaitingOpening!=='boolean')throw new Error('开局选择状态无效');
@@ -253,20 +264,31 @@ export function applySetup(state,setup=state.setup||state.initialSetup,random=Ma
     for(const o of randomized)if(o.type==='card')o.assetId=pool[index++];else if(o.type==='deck'){const count=o.cards.length;o.cards=pool.slice(index,index+count);index+=count;}
   }
   for(const o of objects){
-    if(o.type==='deck')delete o.cardFaces;
-    if(o.type==='deck'&&(o.setupOrder==='shuffle'||o.setupOrder===undefined&&valid.shuffleDecks))o.cards=shuffled(o.cards,random);
+    if(o.type==='deck'){
+      if(!o.cardRotations)delete o.cardFaces;
+      if(o.setupOrder==='shuffle'||o.setupOrder===undefined&&valid.shuffleDecks){
+        if(o.cardRotations)shuffleDeck(o,random);else o.cards=shuffled(o.cards,random);
+      }
+    }
     if(o.type==='die'&&(o.setupFace==='random'||o.setupFace===undefined&&valid.rollDice))o.value=o.faces[Math.floor(random()*o.faces.length)];
-    if(['card','deck','token'].includes(o.type)&&o.setupFace==='random')o.faceUp=random()>=.5;
+    if(['card','deck','token'].includes(o.type)&&o.setupFace==='random'){
+      const faceUp=random()>=.5;
+      if(o.type==='deck')setDeckFace(o,faceUp);else o.faceUp=faceUp;
+    }
   }
   const decks=new Map(objects.filter(o=>o.type==='deck'&&o.setupKey).map(o=>[o.setupKey,o]));
   const dealt=[];
   for(const slot of objects.filter(o=>o.type==='deal').map((o,index)=>({o,index})).sort((a,b)=>(a.o.order??a.index+1)-(b.o.order??b.index+1)).map(entry=>entry.o)){
-    const source=decks.get(slot.sourceKey),cards=Array.from({length:slot.count},()=>source.cards.pop());
+    const source=decks.get(slot.sourceKey),cards=source.cardRotations?deckEntries(source).slice(-slot.count).reverse():source.cards.splice(-slot.count).reverse().map(assetId=>({assetId}));
+    if(source.cardRotations)replaceDeckEntries(source,deckEntries(source).slice(0,-slot.count));
     const {id,type,sourceKey,count,layout,spacing,setupFace,...placement}=slot;
-    if(layout==='deck')dealt.push({...placement,...baseObject('deck',slot.x,slot.y,slot.z),locked:slot.locked,rotation:slot.rotation,cards:cards.reverse(),name:slot.name,faceUp:slot.setupFace==='random'?random()>=.5:slot.faceUp!==false});
-    else for(const [i,assetId] of cards.entries()){
+    if(layout==='deck'){
+      const deck={...placement,...baseObject('deck',slot.x,slot.y,slot.z),locked:slot.locked,rotation:slot.rotation,name:slot.name};
+      const faceUp=slot.setupFace==='random'?random()>=.5:slot.faceUp!==false;
+      replaceDeckEntries(deck,cards.reverse().map(card=>({...card,faceUp})));dealt.push(deck);
+    }else for(const [i,{assetId,rotation}] of cards.entries()){
       const angle=slot.rotation*Math.PI/180;
-      dealt.push({...placement,...baseObject('card',slot.x+i*slot.spacing*Math.cos(angle),slot.y+i*slot.spacing*Math.sin(angle),slot.z+i/1000),locked:slot.locked,rotation:slot.rotation,assetId,faceUp:slot.setupFace==='random'?random()>=.5:slot.faceUp!==false,...(slot.handId?{handOrder:(slot.handOrder??0)+i}:{})});
+      dealt.push({...placement,...baseObject('card',slot.x+i*slot.spacing*Math.cos(angle),slot.y+i*slot.spacing*Math.sin(angle),slot.z+i/1000),locked:slot.locked,rotation:rotation??slot.rotation,assetId,faceUp:slot.setupFace==='random'?random()>=.5:slot.faceUp!==false,...(slot.handId?{handOrder:(slot.handOrder??0)+i}:{})});
     }
   }
   return {...state,objects:[...objects.filter(o=>o.type!=='deal'&&!(o.type==='deck'&&o.setupHideEmpty&&!o.cards.length)),...dealt]};

@@ -103,6 +103,6 @@ export function cardDropPlan(state,moving,excludedIds=[moving?.id],{forceMerge=f
 export function snapCardOnto(state,moving,target,{position='top'}={}){
   if(!canMoveObject(moving,state.mode)||!target||moving.id===target.id||target.locked||target.snapCards===false||![moving.type,target.type].every(type=>['card','deck'].includes(type)))return false;
   if(target.type==='deck')return !!mergeCards(state,[target.id,moving.id],{targetId:target.id,position});
-  moving.x=target.x;moving.y=target.y;moving.rotation=target.rotation;moving.z=nextZ(state);
+  moving.x=target.x;moving.y=target.y;if(!state.settings?.keepCardRotation)moving.rotation=target.rotation;moving.z=nextZ(state);
   return true;
 }
