@@ -173,9 +173,10 @@ function render({fitView=false}={}){
   $('.table-toolbar .tiny-label').textContent=state.mode==='edit'?'正在编辑':'正在游玩';
   $('.table-toolbar h2').textContent=state.name;
   $('[data-action="blank-table"]').classList.toggle('hidden',state.mode!=='edit');
-  scene.classList.toggle('blank-table',!game()?.zones?.length);
+  const zones=tableLayout()?.zones||[];
+  scene.classList.toggle('blank-table',!zones.length);
   scene.dataset.game=state.gameId;
-  updateRegion($('#game-zones'),(game()?.zones||[]).map(z=>`<div class="zone ${escape(z.className)}" ${z.box?`style="left:${z.box[0]}px;top:${z.box[1]}px;width:${z.box[2]}px;height:${z.box[3]}px"`:''}><span>${escape(z.label)}</span><small>${escape(z.subtitle)}</small></div>`).join(''));
+  updateRegion($('#game-zones'),zones.map(z=>`<div class="zone ${escape(z.className)}" ${z.box?`style="left:${z.box[0]}px;top:${z.box[1]}px;width:${z.box[2]}px;height:${z.box[3]}px"`:''}><span>${escape(z.label)}</span><small>${escape(z.subtitle)}</small></div>`).join(''));
   $$('[data-action="undo"]').forEach(button=>button.disabled=!history.length);
   $$('[data-action="redo"]').forEach(button=>button.disabled=!future.length);
   if(fitView)fit();else updateBoardImages();
@@ -400,7 +401,8 @@ function fitObjects(items){
   }
   transformScene();
 }
-function fitTable(items){const bounds=game()?.tableBounds;fitObjects(bounds?[...items,{...bounds,rotation:0}]:items);}
+function tableLayout(){const provider=game();return provider?.tableLayout?.(state)||provider;}
+function fitTable(items){const bounds=tableLayout()?.tableBounds;fitObjects(bounds?[...items,{...bounds,rotation:0}]:items);}
 function fit(){fitTable(state.objects);}
 function resetView(){fitTable((state.setup||state.initialSetup)?.objects||state.objects);}
 function snapObject(o){if(o.type==='token'&&game()?.onTokenDrop)return game().onTokenDrop(state,o);if(!state.settings.snap)return;if(game()?.onDrop){game().onDrop(state,o,{zoom});return;}o.x=Math.round(o.x/40)*40;o.y=Math.round(o.y/40)*40;}
@@ -860,13 +862,19 @@ viewport.addEventListener('pointermove',e=>{
   if(intoHand){$('#card-snap-preview').hidden=true;edgeGuides.hidden=true;drag.bottomHover?.update(null);return;}
   updateCardSnapPreview(e.altKey);
 });
+function planCardDrop(moving,ids,forceMerge){
+  const provider=game();
+  return cardDropPlan(state,moving,ids,{
+    forceMerge,placementWithoutSnap:provider?.placementWithoutSnap,placementFor:(s,o)=>provider?.cardPlacement?.(s,o,{zoom})
+  });
+}
 function updateCardSnapPreview(merge=drag?.alt){
   const preview=$('#card-snap-preview');
   edgeGuides.hidden=true;preview.classList.remove('edge-alignment');
   if(!drag||drag.kind!=='object'||!drag.moved||drag.ids.length!==1||drag.handIndex!=null){drag?.bottomHover?.update(null);preview.hidden=true;return;}
   drag.alt=!!merge;
   const moving=state.objects.find(o=>o.id===drag.ids[0]);
-  const {placement,target}=cardDropPlan(state,moving,drag.ids,{forceMerge:merge,placementFor:(s,o)=>game()?.cardPlacement?.(s,o,{zoom})});
+  const {placement,target}=planCardDrop(moving,drag.ids,merge);
   drag.snapTargetId=target?.id;
   if(!drag.bottomHover){const current=drag;drag.bottomHover=createDeckBottomHover(()=>{if(drag===current)updateCardSnapPreview();});}
   drag.bottomHover.update(target?.type==='deck'&&target.maxCards!==1?target.id:null);
@@ -919,7 +927,7 @@ function endDrag(e,cancelled=false){
     let didStack=false;
     if(previous.ids.length===1){
       const o=state.objects.find(x=>x.id===previous.ids[0]);
-      const {placement,target}=cardDropPlan(state,o,previous.ids,{forceMerge:e.altKey??previous.alt,placementFor:(s,o)=>game()?.cardPlacement?.(s,o,{zoom})});
+      const {placement,target}=planCardDrop(o,previous.ids,e.altKey??previous.alt);
       if(placement){Object.assign(o,{x:placement.x,y:placement.y,rotation:placement.rotation});didStack=true;}
       else if(target&&snapCardOnto(state,o,target,{position:target.id===bottomTargetId?'bottom':'top'})){
         if(target.type==='deck'){selected=new Set([target.id]);if(target.id===bottomTargetId)notify('已放到牌堆最下方');}

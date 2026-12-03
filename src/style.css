@@ -253,10 +253,10 @@ dialog:has(.deck-search-list){width:640px}
 #app[data-game="friday"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-label{top:50%;transform:translate(-50%,-50%) rotate(calc(-1 * var(--angle)));width:90%;font-size:17px}
 @media(max-width:600px){.fr-toolbar{padding:6px 8px;gap:4px}.fr-toolbar>div{gap:4px}.fr-toolbar button{font-size:11px;padding:6px 7px}.fr-vitals{flex-basis:100%;text-align:center;order:-1}.fr-toolbar small{display:none}}
 
-/* Tin Helm uses the tabletop and contextual deck actions. */
-#app .scene[data-game="tin-helm"] .th-zone{text-align:left;color:#eee5d3;display:flex;align-items:baseline;gap:12px}
-.scene[data-game="tin-helm"] .th-zone>span{font-size:21px;letter-spacing:2px}
-.scene[data-game="tin-helm"] .th-zone>small{font-size:14px;letter-spacing:0;opacity:.75;margin:0}
+/* Section headings shared by Tin Helm and Tin Realm. */
+#app .scene:is([data-game="tin-helm"],[data-game="tin-realm"]) .th-zone{text-align:left;color:#eee5d3;display:flex;align-items:baseline;gap:12px}
+.scene .th-zone>span{font-size:21px;letter-spacing:2px}
+.scene .th-zone>small{font-size:14px;letter-spacing:0;opacity:.75;margin:0}
 .deck-game-actions{border-bottom:1px solid #c6d6b857;padding-bottom:5px}
 .th-token{display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.1;color:#fff8e6;text-shadow:0 1px 2px #0009}
 .th-token small{font-size:12px}.th-token b{font-size:19px}.th-track-token small{display:none}.th-track-token b{font-size:12px}
@@ -312,7 +312,7 @@ dialog:has(.deck-search-list){width:640px}
 #app:has(.scene .card.selected:not(.locked)) .pp-card-tools{display:flex}
 @media(max-width:420px){.pp-sandbox-counter{font-size:11px;gap:3px}.pp-sandbox-counter span{min-width:unset}.pp-sandbox-counter button{min-width:26px}.pp-sandbox-counters{gap:4px 6px}}
 
-/* Tin Realm: a printed-style mat. Sections are inert; only the pieces receive input. */
+/* Tin Realm keeps the original mat for saved legacy tables. */
 #app[data-mode] .scene[data-game="tin-realm"] .tr-zone{display:block;pointer-events:none;text-align:left;color:#eee3ce}
 .scene[data-game="tin-realm"] .tr-mat{padding:14px 22px;border:1px solid #a995706f;border-radius:12px;background:repeating-linear-gradient(120deg,#dcc39904 0 1px,transparent 1px 7px),linear-gradient(160deg,#342d25,#231f1c 65%,#2b251f);box-shadow:0 0 0 4px #1b1816,0 0 0 5px #a9957050,0 18px 38px #0008}
 .scene[data-game="tin-realm"] .tr-mat>span{font-family:Georgia,"Songti SC",SimSun,serif;font-size:34px;font-weight:700;letter-spacing:.18em}
@@ -321,8 +321,12 @@ dialog:has(.deck-search-list){width:640px}
 .scene[data-game="tin-realm"] .tr-zone>small{display:inline;margin:0 0 0 13px;color:#d4be97;font-size:14px;letter-spacing:.06em}
 #app[data-mode] .scene[data-game="tin-realm"] .tr-zone>*{display:inline;line-height:1}
 .scene[data-game="tin-realm"] .tr-journey{background:radial-gradient(ellipse at center,#bd9c6216,transparent 75%),#17141030}
+.scene[data-game="tin-realm"] .tr-open-zone{padding:10px 14px;border:1px dashed #d8cb9d52;border-radius:7px;background:#1d281e29}
+.scene[data-game="tin-realm"] .tr-open-zone>span{font-size:21px;letter-spacing:2px}
+.scene[data-game="tin-realm"] .tr-open-zone>small{color:inherit;letter-spacing:0;opacity:.75}
 .scene[data-game="tin-realm"] [data-asset-group="map"] .card-side{border-radius:1px;border:0;box-shadow:none}
 .scene[data-game="tin-realm"] [data-asset-group="map"] .card-side:after{display:none}
+#app .scene[data-game="tin-realm"] .card[data-asset-group="explore"]:is(:hover,.selected):not(.dragging) .card-lift{transform:none}
 #app .scene[data-game="tin-realm"] .card:is(:hover,.selected):not(.dragging) .card-shadow{box-shadow:3px 4px 4px #09181280}
 #app .scene[data-game="tin-realm"] .token .token-body:has(:is(.tr-marker,.tr-meeple)){transform:none;box-shadow:0 2px 5px #120c08b0}
 #app .scene[data-game="tin-realm"] .token.dragging .token-body:has(:is(.tr-marker,.tr-meeple)){box-shadow:0 4px 8px #120c08d0}

@@ -14,7 +14,7 @@ const catalog=examples.map(game=>{
   const covers=(game.coverAssetIds||[]).map(id=>available.find(a=>a.id===id)).filter(Boolean);
   const cards=(covers.length?covers:available).slice(0,3);
   const assets=cards.length?cards:session.assets.filter(a=>a.type==='board'||a.type==='token').slice(0,1);
-  return {id:game.id,title:game.title,legacyName:session.name,
+  return {id:game.id,title:game.title,legacyName:game.legacyName??session.name,
     ...(game.coverAssetIds?{coverAssetIds:game.coverAssetIds}:{}),
     preview:{gameId:game.id,name:game.title,meta:session.meta,
       assets:assets.map(({id,type,front,width,height})=>({id,type,front,width,height}))}};

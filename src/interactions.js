@@ -94,10 +94,10 @@ export function findCardSnapTarget(state,moving,excludedIds=[moving?.id]){
       return Math.abs(p.px)<=Math.min(p.w*.3,56)&&Math.abs(p.py)<=Math.min(p.h*.25,64);
     })||null;
 }
-export function cardDropPlan(state,moving,excludedIds=[moving?.id],{forceMerge=false,placementFor}={}){
+export function cardDropPlan(state,moving,excludedIds=[moving?.id],{forceMerge=false,placementWithoutSnap=false,placementFor}={}){
   const target=findCardSnapTarget(state,moving,excludedIds);
   if(target?.type==='deck')return {target,placement:null};
-  const placement=!forceMerge&&state.settings.snap&&placementFor?.(state,moving);
+  const placement=!forceMerge&&(state.settings.snap||placementWithoutSnap)&&placementFor?.(state,moving);
   return placement?{target:null,placement}:{target,placement:null};
 }
 export function snapCardOnto(state,moving,target,{position='top'}={}){

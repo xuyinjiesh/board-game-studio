@@ -17,7 +17,7 @@ README 介绍整体功能；详细操作、内部实现、游戏专用行为与�
 
 - [锡盔 / Tin Helm](games/tin-helm.md)：双面组件、种族职业组合、基础与奖励地城、探索与换层辅助、手动战斗。
 
-- [锡王国 / Tin Realm](games/tin-realm.md)：自由沙盘布局、双面地图、手动操作与中文素材来源。
+- [锡之国度 / Tin Realm](games/tin-realm.md)：与《锡盔》呼应的桌面布局、双面地图、手动操作与中文素材来源。
 
 - [星期五 / Friday](games/friday.md)：四档难度、危险二选一、衰老重洗、三轮阶段与海盗决战辅助。
 

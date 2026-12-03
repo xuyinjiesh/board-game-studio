@@ -12,7 +12,7 @@ test('the lightweight catalog matches the live games without needing game factor
     const covers=(game.coverAssetIds||[]).map(id=>cards.find(asset=>asset.id===id)).filter(Boolean);
     const selected=(covers.length?covers:cards).slice(0,3);
     const expected=selected.length?selected:session.assets.filter(asset=>asset.type==='board'||asset.type==='token').slice(0,1);
-    assert.equal(entry.title,game.title);assert.equal(entry.legacyName,session.name);
+    assert.equal(entry.title,game.title);assert.equal(entry.legacyName,game.legacyName??session.name);
     assert.equal(entry.preview.name,game.title);assert.equal(entry.preview.gameId,game.id);
     assert.deepEqual(entry.preview.meta,session.meta);
     assert.deepEqual(entry.coverAssetIds,game.coverAssetIds);

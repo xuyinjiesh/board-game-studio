@@ -4,7 +4,7 @@ const bgg=(id,name,weight)=>({name,weight,url:`https://boardgamegeek.com/boardga
 export const gameCatalog={
   'pocket-pokemon':{name:'口袋宝可梦',tags:['地图探索','资源管理','风险抉择'],ratings:[],note:'粉丝自制剧本，无独立的 BGG 复杂度评分。'},
   'tin-helm':{name:'锡盔',tags:['地牢探险','风险抉择','资源管理'],ratings:[bgg(347900,'锡盔',1.46)],note:'2026-11-06 核对；复杂度参考基础版，奖励卡另行选用。'},
-  'tin-realm':{name:'锡王国',tags:['地图探索','骰子战斗','资源管理'],ratings:[],note:'单人自由沙盘；各段地图可分别翻面，规则由玩家手动结算。'},
+  'tin-realm':{name:'锡之国度',tags:['地图探索','骰子战斗','资源管理'],ratings:[],note:'单人自由沙盘；各段地图可分别翻面，规则由玩家手动结算。'},
   friday:{name:'星期五',tags:['牌库构筑','风险抉择','资源管理'],ratings:[bgg(43570,'星期五',2.16)],note:'2026-11-06 核对；四档难度均基于同一基础规则。'},
   sprawlopolis:{name:'无限都市',tags:['空间拼放','城市建设','可变目标'],ratings:[],note:'单人模式，六种可选扩展。'},
   'mouse-patrol':{name:'女王的老鼠巡逻队',tags:['空间拼放','资源管理','逻辑解谜'],ratings:[{...bgg(271270,'12 Patrols',1.64),url:'https://www.meeple.it/giochi-da-tavolo/12-patrols.htm',indirect:true}],note:'2026-12-02 核对；森林换皮版借用原作的复杂度，不代表通关难度。'},

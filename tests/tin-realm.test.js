@@ -5,7 +5,7 @@ import {adjustTokenValue,baseObject,canMoveObject,captureSetup,deckEntries,drawD
 import {loadGame} from '../src/game-registry.js';
 import {cardDropPlan,snapCardOnto} from '../src/interactions.js';
 import {createPlaySession,prepareSession,startOpening} from '../src/project-session.js';
-import {equipmentCards,maps,tinRealmAssets,tracks} from '../src/games/tin-realm-data.js';
+import {equipmentCards,gear,heroes,maps,tinRealmAssets,tracks} from '../src/games/tin-realm-data.js';
 import {createTinRealmSession,tinRealm} from '../src/games/tin-realm.js';
 
 const role=(s,id)=>s.objects.find(o=>o.trRole===id);
@@ -23,12 +23,18 @@ test('the Chinese physical components have local art and the correct duplex pair
   assert.equal(maps.length,4);assert.equal(tracks.length,4);
 });
 
-test('the plaza starts an unlocked free table without an opening dialog or guided turn state',async()=>{
+test('the plaza opens the role picker before starting the free table',async()=>{
   assert.equal(await loadGame('tin-realm'),tinRealm);
-  const s=validateSession(createTinRealmSession(()=>.18)),p=createPlaySession(s,'example:tin-realm');
+  const s=validateSession(createTinRealmSession(()=>.18)),pending=createPlaySession(s,'example:tin-realm');
+  assert.equal(pending.awaitingOpening,true);
+  assert.deepEqual(pending.objects,[]);
+  assert.match(tinRealm.openingFormHTML(pending,''),/选择种族/);
+  assert.match(tinRealm.openingFormHTML(pending,'dwarf'),/选择职业/);
+  assert.doesNotMatch(tinRealm.openingFormHTML(pending,'dwarf'),/name="job" value="dwarf"/);
+  const p=startOpening(tinRealm.configureOpening(pending,new URLSearchParams({race:'dwarf',job:'caveman'})));
   assert.equal(p.awaitingOpening,undefined);
   assert.equal(p.settings.snap,false);
-  assert.ok(!tinRealm.toolbar&&!tinRealm.act&&!tinRealm.openingFormHTML);
+  assert.ok(!tinRealm.toolbar&&!tinRealm.act);
   assert.match(tinRealm.journal(p),/不执行游戏规则/);
   assert.ok(p.objects.every(o=>!o.locked&&!o.trJourney));
   assert.ok(!p.objects.some(o=>o.trRole?.startsWith('travel-')));
@@ -38,13 +44,48 @@ test('the plaza starts an unlocked free table without an opening dialog or guide
     assert.equal(canMoveObject(surface,'edit'),true);
   }
   assert.equal(canMoveObject(role(p,'marker-health'),'play'),true);
-  assert.deepEqual([role(p,'exploration').cards.length,role(p,'loot').cards.length,role(p,'enemies').cards.length],[12,8,9]);
+  assert.deepEqual([role(p,'exploration').cards.length,role(p,'loot').cards.length,role(p,'enemies').cards.length],[13,9,9]);
   assert.deepEqual([role(p,'exploration').faceUp,role(p,'loot').faceUp,role(p,'enemies').faceUp],[true,false,false]);
   assert.deepEqual(deckEntries(role(p,'race')),[{assetId:'tr-hero-dwarf',faceUp:true}]);
   assert.deepEqual(deckEntries(role(p,'job')),[{assetId:'tr-hero-caveman',faceUp:false}]);
   assert.equal(role(p,'marker-health').value,13);assert.equal(role(p,'marker-energy').value,10);assert.equal(role(p,'marker-food').value,1);
   assert.equal(new Set(physical(p)).size,physical(p).length);
-  assert.equal(tinRealmAssets.length,physical(p).length);
+  assert.equal(tinRealmAssets.length,p.assets.length);
+});
+
+test('all race and job pairs set up the correct card faces, equipment and stats without reserves',()=>{
+  const pending=createPlaySession(createTinRealmSession(),'example:tin-realm');
+  assert.throws(()=>tinRealm.configureOpening(pending,new URLSearchParams({race:'satyr',job:'satyr'})),/请选择不同卡牌/);
+  for(const race of Object.values(heroes))for(const job of Object.values(heroes)){
+    if(race===job)continue;
+    const s=startOpening(tinRealm.configureOpening(pending,new URLSearchParams({race:race.key,job:job.key})));
+    assert.deepEqual(deckEntries(role(s,'race')),[{assetId:race.id,faceUp:true}]);
+    assert.deepEqual(deckEntries(role(s,'job')),[{assetId:job.id,faceUp:false}]);
+    assert.deepEqual(s.objects.filter(o=>o.trRole?.startsWith('gear-')).flatMap(deckEntries),job.gear.map(key=>gear[key]));
+    assert.deepEqual(['health','energy','food'].map(key=>role(s,`marker-${key}`).value),[race.hp+job.bonusHp,race.energy+job.bonusEnergy,race.food]);
+    assert.ok(role(s,'exploration').cards.includes('tr-explore-dead-zone'));
+    assert.ok(role(s,'loot').cards.includes('tr-loot-redemption'));
+    assert.ok(!s.objects.some(o=>o.trRole?.startsWith('reserve-')));
+  }
+});
+
+test('new openings use the Tin Helm-style regions and keep a clear journey area',()=>{
+  const s=createTinRealmSession(()=>.5),{zones}=tinRealm.tableLayout(s);
+  const journey=zones.find(z=>z.label==='旅途区').box;
+  const [left,top,width,height]=journey;
+  const [bagLeft,bagTop,bagWidth]=zones.find(z=>z.label==='行囊').box;
+  assert.equal(s.name,'锡之国度');
+  assert.equal(s.settings.theme,'forest');
+  assert.ok(role(s,'job').x<role(s,'map-0').x);
+  assert.ok(role(s,'track-health').x>role(s,'map-3').x);
+  assert.ok(role(s,'exploration').y>role(s,'map-0').y);
+  assert.ok(role(s,'ref-0').y>top+height);
+  assert.ok(bagLeft+bagWidth<=left);
+  for(const gear of s.objects.filter(o=>o.trRole?.startsWith('gear-')))assert.ok(gear.y+gear.height/2<bagTop);
+  for(const o of s.objects){
+    assert.ok(o.x+o.width/2<=left||o.x-o.width/2>=left+width||
+      o.y+o.height/2<=top||o.y-o.height/2>=top+height,`${o.trRole} overlaps the journey area`);
+  }
 });
 
 test('fixed component slots keep their positions and accept a loose card with its current face',()=>{
@@ -66,6 +107,37 @@ test('fixed component slots keep their positions and accept a loose card with it
   validateSession(s);
 });
 
+test('journey locations join either edge with aligned tops even when grid snap is off',()=>{
+  for(const [version,x,y] of [[4,680,735],[3,450,820]]){
+    const s=createTinRealmSession(()=>.5),deck=role(s,'exploration');
+    s.tinRealmLayout=version;
+    s.objects=[deck];
+    const anchor=drawDeckCard(s,deck,0,true,{x,y});
+    const moving=drawDeckCard(s,deck,0,false,{x,y});
+    Object.assign(moving,{width:100,height:145,rotation:180});
+    const options={placementWithoutSnap:tinRealm.placementWithoutSnap,placementFor:tinRealm.cardPlacement};
+    for(const direction of [-1,1]){
+      Object.assign(moving,{x:x+direction*111,y:y-21});
+      const before=structuredClone(s);
+      const plan=cardDropPlan(s,moving,[moving.id],options);
+      assert.equal(plan.target,null);
+      assert.deepEqual([plan.placement.x,plan.placement.y,plan.placement.rotation],[x+direction*125,y-30,180]);
+      assert.equal(plan.placement.guides[0].from.x,x+direction*75);
+      assert.deepEqual(s,before);
+      assert.equal(cardDropPlan(s,moving,[moving.id],{...options,forceMerge:true}).placement,null);
+    }
+    Object.assign(moving,{x:x+111,y:y-21});
+    drawDeckCard(s,deck,0,true,{x:x+150,y});
+    assert.equal(cardDropPlan(s,moving,[moving.id],options).placement,null,'an occupied joint cannot overlap another location');
+    moving.x=x-111;
+    moving.assetId=maps[0].id;
+    assert.equal(cardDropPlan(s,moving,[moving.id],options).placement,null,'other cards do not join the journey');
+    moving.assetId=anchor.assetId;
+    Object.assign(anchor,{y:300});Object.assign(moving,{y:279});
+    assert.equal(cardDropPlan(s,moving,[moving.id],options).placement,null,'no journey snap outside its section');
+  }
+});
+
 test('map faces, cards, dice and markers use the normal table model, with no chained resolution',()=>{
   const s=createTinRealmSession(()=>.18),map=role(s,'map-0'),pawn=role(s,'marker-route'),die=role(s,'die-0'),explore=role(s,'exploration'),target=role(s,'result');
   assert.equal(map.type,'card');assert.equal(s.assets.find(a=>a.id===map.assetId).back,'/assets/tin-realm/cards/map-start-back.webp');
@@ -74,7 +146,7 @@ test('map faces, cards, dice and markers use the normal table model, with no cha
   const top=explore.cards.at(-1);
   drawDeckCard(s,explore,explore.cards.length-1,false,{deck:target});
   assert.deepEqual(deckEntries(target),[{assetId:top,faceUp:false}]);
-  assert.equal(explore.cards.length,11);assert.equal(role(s,'place').cards.length,0);
+  assert.equal(explore.cards.length,12);assert.equal(role(s,'place').cards.length,0);
   pawn.x+=101;pawn.y-=40;
   assert.equal(adjustTokenValue(s,pawn,1),true);assert.equal(pawn.value,1);assert.equal(pawn.x,before.x+101);
   die.value=rollDieValue(die,()=>.99);assert.equal(die.value,6);
@@ -165,7 +237,11 @@ function looseSlots(table){
     if(!/^(race|job|ref-\d+|gear-\d+)$/.test(o.trRole))return [o];
     const {cards,fixedPosition,maxCards,snapCards,setupOrder,name,...rest}=o;
     if(!cards.length)return [];
-    return [{...rest,type:'card',assetId:cards[0],trRole:o.trRole.startsWith('gear-')?`item-${cards[0]}`:o.trRole}];
+    const i=Number(o.trRole.split('-')[1]);
+    const [x,y,width,height]=o.trRole==='race'?[1088,730,150,205]:
+      o.trRole==='job'?[1260,730,150,205]:
+      o.trRole.startsWith('gear-')?[1055+125*i,982,110,151]:[1088+167*i,490,130,177];
+    return [{...rest,x,y,width,height,type:'card',assetId:cards[0],trRole:o.trRole.startsWith('gear-')?`item-${cards[0]}`:o.trRole}];
   });
 }
 
@@ -206,6 +282,19 @@ test('version 2 saves fix the existing map and tracks in live play and authored 
   assert.equal(role(migrated.initialSetup,'map-1').fixedPosition,true);
   assert.equal(role(migrated.setupProfiles[0].setup,'track-health').fixedPosition,true);
   assert.equal(canMoveObject(role(startOpening(migrated),'map-0')),false);
+});
+
+test('version 3 saves keep their layout and adopt the new default title',async()=>{
+  const s=createTinRealmSession(()=>.5);
+  s.name='锡王国';s.initialSetup.name='锡王国 · 自由沙盘';s.tinRealmLayout=3;
+  role(s,'map-0').x=150;role(s,'map-0').y=247;
+  const restored=await prepareSession(s);
+  assert.equal(restored.name,'锡之国度');
+  assert.equal(restored.initialSetup.name,'锡之国度 · 自由沙盘');
+  assert.deepEqual(restored.objects,s.objects);
+  assert.ok(tinRealm.tableLayout(restored).zones.some(z=>z.className.includes('tr-mat')));
+  s.name='我的旅途';
+  assert.equal((await prepareSession(s)).name,s.name);
 });
 
 function legacy(){
