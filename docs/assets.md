@@ -44,6 +44,17 @@ python -B scripts/extract-one-deck-dungeon.py '<源包根目录>'
 
 原游戏美术、规则、中文翻译及其他素材权利归各权利人，不在公共组件的 CC0 授权范围内。公开分发授权未核实；获得许可前，不要公开分发汉化源包、提取的图片或含这些图像的封面、缩略图、桌面预览和构建产物。
 
+## 阿勒农场
+
+基础版中文板图与地块来自用户提供的本地《阿勒农场大盒版 - 中文》TTS 图包。可用[素材提取脚本](../scripts/extract-fields-of-arle.py)从该包的 `Mods/Images` 重建 WebP 和游戏素材清单（需 Pillow）。若相邻的本地 `Workshop` 存档及缩略图存在，脚本会核对组件对应关系并使用缩略图里的封面；脚本不联网。
+
+```powershell
+python -B scripts/extract-fields-of-arle.py '<本地图包的 Mods/Images 目录>'
+python scripts/generate-previews.py
+```
+
+原版美术和汉化素材的公开分发授权未核实；取得权利人许可前，不要公开分发源图、提取图、含这些图片的预览或构建产物。玩法和规则来源见[阿勒农场游戏文档](games/fields-of-arle.md)。
+
 ## 图片加载
 
 作品广场使用 `public/assets/previews/` 下的独立 WebP 缩略图，宽度最多 256 像素；首批封面优先加载，其余延迟加载。游戏桌面与导出存档仍使用原始高清素材。卡牌先加载当前可见的一面，首次翻面时再加载另一面；已加载的图片继续复用浏览器缓存。

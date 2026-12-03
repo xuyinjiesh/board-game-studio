@@ -346,7 +346,7 @@ function fitObjects(items){
 function fitTable(items){const bounds=game()?.tableBounds;fitObjects(bounds?[...items,{...bounds,rotation:0}]:items);}
 function fit(){fitTable(state.objects);}
 function resetView(){fitTable((state.setup||state.initialSetup)?.objects||state.objects);}
-function snapObject(o){if(o.type==='token'&&game()?.onTokenDrop){game().onTokenDrop(state,o);return;}if(!state.settings.snap)return;if(game()?.onDrop){game().onDrop(state,o,{zoom});return;}o.x=Math.round(o.x/40)*40;o.y=Math.round(o.y/40)*40;}
+function snapObject(o){if(o.type==='token'&&game()?.onTokenDrop)return game().onTokenDrop(state,o);if(!state.settings.snap)return;if(game()?.onDrop){game().onDrop(state,o,{zoom});return;}o.x=Math.round(o.x/40)*40;o.y=Math.round(o.y/40)*40;}
 
 function overHand(e,o){
   if(handView.hidden||!acceptsHandCard(state,o))return false;
@@ -486,6 +486,11 @@ function renderGameDialog(){
   updateRegion($('#modal-content'),assetHTML(game()?.[view]?.(state)||''));
 }
 function gameAction(action,value){
+  if(action==='focus-table'){
+    const items=game()?.focusObjects?.(state,value);
+    if(items?.length){fitObjects(items);if($('#modal').open)$('#modal').close();}
+    return;
+  }
   if(action==='choose-hero'&&state.setupProfiles?.some(p=>p.id===`ih-hero-${value}`)){beginOpening(`ih-hero-${value}`);return;}
   if(action==='heroes'&&state.setupProfiles?.length){chooseOpening();return;}
   if(['journal','catalog','heroes',...(game()?.views||[])].includes(action)){
@@ -854,7 +859,8 @@ function endDrag(e,cancelled=false){
         didStack=true;
       }
     }
-    if(!didStack&&previous.ids.length===1){const o=state.objects.find(x=>x.id===previous.ids[0]);if(o)snapObject(o);}
+    if(!didStack&&previous.ids.length===1){const o=state.objects.find(x=>x.id===previous.ids[0]);const message=o&&snapObject(o);if(typeof message==='string')notify(message);}
+    if(previous.ids.length>1)game()?.onGroupDrop?.(state,previous.ids);
     playObjects(selection());render();save();
   }
   else if(previous.deckHeld){for(const o of selection())stopSound(objectSound(o,'pickup'));if(!cancelled)playObjects(selection());renderDeckDrawTools();}

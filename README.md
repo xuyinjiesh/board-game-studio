@@ -22,6 +22,7 @@
 | [女王的老鼠巡逻队 / The Queen’s Mouse Patrol](docs/games/mouse-patrol.md) | 12 张森林地区牌任选 9 张、三色骰与方块、3×3 铺牌、巡逻条件校验、牺牲改点与胜利判定 |
 | [九卡伯爵 / Count of Nine](docs/games/count-of-nine.md) | 九张中文双面牌、五种目标建筑、单人两局赛制、建造与拆迁校验、牌堆轮转和累计计分 |
 | 铁盔 / Iron Helm | 基础版与可选扩展、冒险和地城牌组选择、多角色开局及规则阅读 |
+| [阿勒农场 / Fields of Arle](docs/games/fields-of-arle.md) | 中文基础版、单人或同桌双人、浅绿与深绿建筑开局；辅助派工、季末盘点和计分表，行动效果手动结算 |
 | [王国兴亡录 / Kingdom Legacy: Feudal Kingdom](docs/games/kingdom-legacy.md) | 基础单人战役、回合与发现辅助、卡牌朝向和批注、王国手记；牌面效果和声望由玩家结算 |
 | 口袋骑士 / Pocket Paladin | 双面地图、红紫骑士开局、敌人与盟友组件、水晶转盘和规则阅读 |
 | 为了北境森林 / For Northwood! | 65 张双面牌、入门与完整随机开局、独立手牌区、卡牌按边对齐、规则阅读 |
