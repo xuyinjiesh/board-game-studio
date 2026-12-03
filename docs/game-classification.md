@@ -13,6 +13,7 @@
 | 九卡伯爵 | 城市建设、资源管理、手牌管理 | 2.00 | [BGG 原条目](https://boardgamegeek.com/boardgame/247778/count-of-nine)，数值见 [Board Game Directory](https://www.boardgamedir.com/games/247778)，2026-12-02 单独核对 |
 | 果丛 | 空间拼放、图案构建 | 1.31 | [BGG 原条目](https://boardgamegeek.com/boardgame/329873)；数值通过 [Board Game of the Year](https://boardgameoftheyear.org/game/329873?summary=alltime) 转引，BGG 原页未返回复杂度字段 |
 | 铁盔 | 地牢探险、风险抉择、资源管理 | 2.05 | [BGG](https://boardgamegeek.com/boardgame/273264/iron-helm) |
+| 魔法骑士 | 地图探索、牌库构筑、角色成长 | 4.38 | [BGG 基础版](https://boardgamegeek.com/boardgame/96848/mage-knight-board-game)，数值见 [BoardMatch](https://boardmatch.app/en/game/96848)，2026-12-03 单独核对 |
 | 阿勒农场 | 工人放置、农场经营、资源管理 | 3.85 | [BGG 基础版](https://boardgamegeek.com/boardgame/159675/fields-of-arle)，权重见 [BoardMatch](https://boardmatch.app/en/game/159675) 公开转引；2026-12-02 单独核对 |
 | 王国兴亡录 | 牌库构筑、资源管理、传承战役 | 2.26 | [BGG 评分页](https://boardgamegeek.com/boardgame/415776/kingdom-legacy-feudal-kingdom/ratings?rated=1&comment=1)的公开索引快照，[All Board Games](https://allboardgames.com/games/kingdom-legacy-feudal-kingdom)亦列 2.26；2026-12-02 单独核对，基础版参考 |
 | 口袋骑士 | 地图探索、角色成长、资源规划 | 4.00 | [BGG](https://boardgamegeek.com/boardgame/444915/pocket-paladin)；该条目整体社区评价较少，仅供参考，未获取复杂度投票人数 |

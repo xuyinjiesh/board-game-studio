@@ -55,6 +55,12 @@ python scripts/generate-previews.py
 
 原版美术和汉化素材的公开分发授权未核实；取得权利人许可前，不要公开分发源图、提取图、含这些图片的预览或构建产物。玩法和规则来源见[阿勒农场游戏文档](games/fields-of-arle.md)。
 
+## 魔法骑士
+
+本地中文牌面来自用户提供的《魔法骑士中文版（SOS喵星人汉化勘误版V1.2）》。[导入脚本](../scripts/import-mage-knight-assets.py)根据同包内的 Tabletop Simulator 工作坊存档与牌面图集，拆分英雄、行动、法术、神器、部队、技能、战术、地图、敌人和遗迹等图像；导入过程不联网。[游戏文档](games/mage-knight.md#导入本地汉化牌图)列有命令。
+
+原版作者 Vlaada Chvátil，发行商 WizKids。原游戏美术和汉化素材的再分发授权未核实。导入图片和清单仅保存在被 Git 忽略的本地素材目录，不进入默认静态构建和存档。公开广场使用[工坊自绘封面](../public/assets/mage-knight/cover.webp)及其[缩略图](../public/assets/previews/mage-knight/cover.webp)，未使用原版或汉化图像。
+
 ## 图片加载
 
 作品广场使用 `public/assets/previews/` 下的独立 WebP 缩略图，宽度最多 256 像素；首批封面优先加载，其余延迟加载。游戏桌面与导出存档仍使用原始高清素材。卡牌先加载当前可见的一面，首次翻面时再加载另一面；已加载的图片继续复用浏览器缓存。

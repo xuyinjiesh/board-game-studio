@@ -2,6 +2,7 @@
 // Browser entry points use project-session.js and load one provider at a time.
 import {grove,builtinAssets} from './games/grove.js';
 import {ironHelm} from './games/iron-helm.js';
+import {mageKnight} from './games/mage-knight.js';
 import {pocketPaladin} from './games/pocket-paladin.js';
 import {northwood} from './games/for-northwood.js';
 import {realms} from './games/52-realms.js';
@@ -18,6 +19,6 @@ import {countOfNine} from './games/count-of-nine.js';
 import {kingdomLegacy} from './games/kingdom-legacy.js';
 import {oneDeckDungeon} from './games/one-deck-dungeon.js';
 import {fieldsOfArle} from './games/fields-of-arle.js';
-export const examples=[grove,sprawlopolis,mousePatrol,countOfNine,ironHelm,fieldsOfArle,oneDeckDungeon,kingdomLegacy,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,tinRealm,pocketPokemon];
+export const examples=[grove,sprawlopolis,mousePatrol,countOfNine,ironHelm,mageKnight,fieldsOfArle,oneDeckDungeon,kingdomLegacy,pocketPaladin,northwood,realms,miniRogue,clever,friday,tinHelm,tinRealm,pocketPokemon];
 for(const game of examples)registerGame(game,game===grove?builtinAssets:undefined);
 export * from './project-session.js';

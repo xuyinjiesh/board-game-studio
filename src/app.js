@@ -83,9 +83,14 @@ function renderDrawTarget(){
 }
 function cancelDrawTarget(){pickingDrawTarget=null;movingDeckContents=null;viewport.classList.remove('picking-draw-target');}
 function objectName(o){if(o.type==='deal')return o.name||'初始牌位';if(o.type==='card')return o.faceUp===false?'背面朝上的卡牌':assetFor(state,o.assetId)?.name||'卡牌';if(o.type==='deck')return o.name||'牌堆';if(o.type==='die')return o.name||`${COLOR_NAMES[o.color]||'自定义'}骰子`;if(o.type==='board')return assetFor(state,o.assetId)?.name||'版图';return o.name||'标记';}
-function texture(id,face=true){const a=assetFor(state,id);return assetUrl(face?a?.front:a?.back);}
+function assetTexture(a,face=true){return assetUrl(game()?.cardImage?.(a,face)||(face?a?.front:a?.back));}
+function texture(id,face=true){return assetTexture(assetFor(state,id),face);}
 function fallbackBack(){return '<div class="custom-back"><span>✳</span><small>TABLECRAFT</small></div>';}
 function cardFace(url,back=false,{deferred=false}={}){return url?`<img ${deferred?'data-face-src':'src'}="${escape(url)}" alt="${back?'卡牌背面':'卡牌正面'}" decoding="async" draggable="false">`:fallbackBack();}
+function cardArt(id,face,options){
+  const a=assetFor(state,id),text=game()?.cardText?.(a,face!==false);
+  return text?`<span class="card-text-face" data-kind="${escape(text.kind)}"><small>${escape(text.subtitle)}</small><strong>${escape(text.title)}</strong></span>`:cardFace(assetTexture(a,face),face===false,options);
+}
 function pips(value){if(value>6)return `<span class="face-number">${value}</span>`;const patterns={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};return `<span class="pips">${Array.from({length:9},(_,i)=>`<i class="${patterns[value]?.includes(i)?'pip':''}"></i>`).join('')}</span>`;}
 function dieVisual(o){const image=sharedDieImage(o.skin,o.value)||game()?.dieImage?.(o);return image?`<img class="shared-die-image" src="${assetUrl(image)}" alt="" draggable="false">`:pips(o.value);}
 function dieHTML(o){return `<div class="die-face ${sharedDieImage(o.skin,o.value)?'shared-die-face':''}" aria-hidden="true">${dieVisual(o)}</div>`;}
@@ -109,8 +114,8 @@ function syncObjects(){
     if(node.parentNode!==parent)parent.append(node);
     const signature=nodeSignature(o);
     if(node.dataset.signature!==signature){
-      if(o.type==='card')node.innerHTML=`<div class="card-shadow"></div><div class="card-lift"><div class="card-flipper"><div class="card-side card-front">${cardFace(texture(o.assetId,true),false,{deferred:o.faceUp===false})}</div><div class="card-side card-back">${cardFace(texture(o.assetId,false),true,{deferred:o.faceUp!==false})}</div></div></div>`;
-      else if(o.type==='deck')node.innerHTML=`<div class="deck-layers">${Array.from({length:Math.min(6,o.cards.length)},(_,i)=>`<div class="deck-layer" style="--layer:${i};--phase:${((i*7)%5-2)*state.settings.scatter/3}deg"></div>`).join('')}</div><div class="deck-top">${o.cards.length?cardFace(texture(o.cards.at(-1),o.faceUp),!o.faceUp):`<span class="empty-pile">${o.fixedPosition?'':'牌堆已空'}</span>`}</div>${o.maxCards===1?'':`<span class="deck-count">${o.cards.length}</span>`}${o.fixedPosition?`<span class="pile-guide" aria-hidden="true"></span><span class="pile-label" aria-hidden="true">${escape(o.name||'固定牌位')}</span>`:`<span class="deck-caption">${escape(o.name)}</span>`}`;
+      if(o.type==='card')node.innerHTML=`<div class="card-shadow"></div><div class="card-lift"><div class="card-flipper"><div class="card-side card-front">${cardArt(o.assetId,true,{deferred:o.faceUp===false})}</div><div class="card-side card-back">${cardArt(o.assetId,false,{deferred:o.faceUp!==false})}</div></div></div>`;
+      else if(o.type==='deck')node.innerHTML=`<div class="deck-layers">${Array.from({length:Math.min(6,o.cards.length)},(_,i)=>`<div class="deck-layer" style="--layer:${i};--phase:${((i*7)%5-2)*state.settings.scatter/3}deg"></div>`).join('')}</div><div class="deck-top">${o.cards.length?cardArt(o.cards.at(-1),o.faceUp):`<span class="empty-pile">${o.fixedPosition?'':'牌堆已空'}</span>`}</div>${o.maxCards===1?'':`<span class="deck-count">${o.cards.length}</span>`}${o.fixedPosition?`<span class="pile-guide" aria-hidden="true"></span><span class="pile-label" aria-hidden="true">${escape(o.name||'固定牌位')}</span>`:`<span class="deck-caption">${escape(o.name)}</span>`}`;
       else if(o.type==='die')node.innerHTML=dieHTML(o);
       else if(o.type==='token')node.innerHTML=`<div class="token-body">${tokenFace(o)}</div>`;
       else if(o.type==='deal'&&o.layout==='deck')node.innerHTML=`<div class="deck-layers"></div><div class="deck-top"><span class="empty-pile"></span></div>${o.maxCards===1?'':`<span class="deck-count">${o.count}</span>`}${o.fixedPosition?`<span class="pile-guide" aria-hidden="true"></span><span class="pile-label" aria-hidden="true">${escape(o.name)}</span>`:`<span class="deck-caption">${escape(o.name)}</span>`}`;
@@ -238,13 +243,13 @@ function renderLibrary(){
   $$('.asset-tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-selected',String(b.dataset.tab===tab));});
   if(tab==='cards'){
     const assets=state.assets.filter(a=>a.type==='card');$('#asset-total').textContent=`${assets.length} 张卡牌`;
-    el.innerHTML=`<div class="collection-title"><span class="collection-cover">✳</span><div><strong>${escape(state.name)}</strong><small>当前项目的卡牌资产</small></div></div><p class="library-hint">点击卡牌，添加到桌面 <span>＋</span></p><div class="card-grid">${assets.length?'':'<p class="subtle-note">还没有卡牌。导入图片，开始制作你的游戏。</p>'}${assets.map(a=>`<button class="asset-card" data-add-asset="${escape(a.id)}" title="添加 ${escape(a.name)}"><img src="${escape(assetUrl(a.front))}" alt="${escape(a.name)}" loading="lazy" draggable="false"><span>${a.number?String(a.number).padStart(2,'0'):escape(a.name.slice(0,6))}<i>＋</i></span></button>`).join('')}</div>`;
+    el.innerHTML=`<div class="collection-title"><span class="collection-cover">✳</span><div><strong>${escape(state.name)}</strong><small>当前项目的卡牌资产</small></div></div><p class="library-hint">点击卡牌，添加到桌面 <span>＋</span></p><div class="card-grid">${assets.length?'':'<p class="subtle-note">还没有卡牌。导入图片，开始制作你的游戏。</p>'}${assets.map(a=>`<button class="asset-card" data-add-asset="${escape(a.id)}" title="添加 ${escape(a.name)}"><img src="${escape(assetTexture(a))}" alt="${escape(a.name)}" loading="lazy" draggable="false"><span>${a.number?String(a.number).padStart(2,'0'):escape(a.name.slice(0,6))}<i>＋</i></span></button>`).join('')}</div>`;
   }else if(tab==='dice'){
     const dice=game()?.dice||[];$('#asset-total').textContent=`${dice.length} 种骰子`;
     el.innerHTML='<div class="asset-intro"><h3>游戏专用骰子</h3><p>仅显示当前游戏配置的骰子。</p></div>'+ (dice.length?section('骰子',dice.map(dieButton).join('')):'<p class="subtle-note">这个游戏还没有专用骰子。通用骰子可在「公共素材」中添加。</p>');
   }else if(tab==='tokens'){
     const tokens=game()?.tokens||[],custom=state.assets.filter(a=>a.type==='token'&&!tokens.some(t=>t.assetId===a.id));$('#asset-total').textContent=`${tokens.length+custom.length} 种标记`;
-    el.innerHTML='<div class="asset-intro"><h3>游戏专用标记</h3><p>当前游戏的专用标记与导入图片。</p></div>'+(tokens.length?section('专用标记',tokens.map(tokenButton).join('')):'')+(custom.length?section('导入标记',custom.map(a=>`<button class="public-asset" data-add-asset="${escape(a.id)}"><span class="public-art"><img src="${escape(assetUrl(a.front))}" alt="" loading="lazy"></span><strong>${escape(a.name)}</strong></button>`).join('')):'');
+    el.innerHTML='<div class="asset-intro"><h3>游戏专用标记</h3><p>当前游戏的专用标记与导入图片。</p></div>'+(tokens.length?section('专用标记',tokens.map(tokenButton).join('')):'')+(custom.length?section('导入标记',custom.map(a=>`<button class="public-asset" data-add-asset="${escape(a.id)}"><span class="public-art"><img src="${escape(assetTexture(a))}" alt="" loading="lazy"></span><strong>${escape(a.name)}</strong></button>`).join('')):'');
     if(!tokens.length&&!custom.length)el.innerHTML+='<p class="subtle-note">还没有游戏标记。可导入图片，或到「公共素材」添加通用标记。</p>';
   }else if(tab==='public'){
     renderPublicLibrary(el);
@@ -268,7 +273,7 @@ function updateDeal(input){
 function manageProfiles(){
   const draft=saveEditorDraft(state),active=draft.setupProfiles?.find(p=>p.id===draft.activeSetupProfileId),profiles=draft.setupProfiles||[];
   const covers=draft.assets.filter(a=>a.type==='card');
-  openModal(`<h2>角色开局方案</h2><p class="modal-lead">这里的名称、封面和说明会直接显示在游玩的开局选项中。点击卡片编辑对应桌面，修改会自动保存。</p>${openingChoicesHTML(draft,{editing:true})||''}${active?`<label class="create-project-label">当前方案<select id="profile-select">${profiles.map(p=>`<option value="${escape(p.id)}" ${p.id===active.id?'selected':''}>${escape(p.name)}</option>`).join('')}</select></label>`:''}<label class="create-project-label">方案名称<input id="profile-name" maxlength="100" placeholder="例如：战士、法师" value="${escape(active?.name||'')}"></label>${active?`<label class="create-project-label">开局封面<select id="profile-cover"><option value="auto" ${active.coverAssetId===undefined?'selected':''}>跟随桌面角色卡</option><option value="" ${active.coverAssetId===''?'selected':''}>不显示封面</option>${covers.map(a=>`<option value="${escape(a.id)}" ${a.id===active.coverAssetId?'selected':''}>${escape(a.name)}</option>`).join('')}</select></label><label class="create-project-label">开局说明<textarea id="profile-description" maxlength="300" rows="2" placeholder="例如：适合初次冒险的近战角色">${escape(active.description||'')}</textarea></label><button class="primary-button" data-action="save-profile-options">保存开局选项</button><button class="full-width quiet" data-action="preview-opening">预览游玩开局</button>`:''}<button class="full-width quiet" data-action="add-profile">复制当前摆放为新方案</button>${profiles.length>1?'<button class="danger-button" data-action="remove-profile">移除当前方案</button>':''}`,profiles.some(p=>p.setup.objects.some(o=>o.ihRole==='hero'))||profiles.some(p=>p.coverAssetId));
+  openModal(`<h2>角色开局方案</h2><p class="modal-lead">这里的名称、封面和说明会直接显示在游玩的开局选项中。点击卡片编辑对应桌面，修改会自动保存。</p>${openingChoicesHTML(draft,{editing:true,cardImage:game()?.cardImage})||''}${active?`<label class="create-project-label">当前方案<select id="profile-select">${profiles.map(p=>`<option value="${escape(p.id)}" ${p.id===active.id?'selected':''}>${escape(p.name)}</option>`).join('')}</select></label>`:''}<label class="create-project-label">方案名称<input id="profile-name" maxlength="100" placeholder="例如：战士、法师" value="${escape(active?.name||'')}"></label>${active?`<label class="create-project-label">开局封面<select id="profile-cover"><option value="auto" ${active.coverAssetId===undefined?'selected':''}>跟随桌面角色卡</option><option value="" ${active.coverAssetId===''?'selected':''}>不显示封面</option>${covers.map(a=>`<option value="${escape(a.id)}" ${a.id===active.coverAssetId?'selected':''}>${escape(a.name)}</option>`).join('')}</select></label><label class="create-project-label">开局说明<textarea id="profile-description" maxlength="300" rows="2" placeholder="例如：适合初次冒险的近战角色">${escape(active.description||'')}</textarea></label><button class="primary-button" data-action="save-profile-options">保存开局选项</button><button class="full-width quiet" data-action="preview-opening">预览游玩开局</button>`:''}<button class="full-width quiet" data-action="add-profile">复制当前摆放为新方案</button>${profiles.length>1?'<button class="danger-button" data-action="remove-profile">移除当前方案</button>':''}`,profiles.some(p=>p.setup.objects.some(o=>o.ihRole==='hero'))||profiles.some(p=>p.coverAssetId));
 }
 function editProfile(id){
   try{const draft=switchSetupProfile(state,id);$('#modal').close();mutate(()=>{state=draft;selected.clear();},{fitView:true});notify(`正在编辑：${state.setupProfiles.find(p=>p.id===id).name}`);}catch(error){notify(error.message);}
@@ -277,7 +282,7 @@ function chooseOpening(){
   openingDraft=null;
   if(game()?.openingFormHTML&&game().hasOpeningChoice?.(state)){openModal(game().openingFormHTML(state),true);$('#modal').dataset.kind='expansion-choice';return;}
   if(game()?.expansionChoiceHTML){openModal(game().expansionChoiceHTML(saveEditorDraft(state)),true);$('#modal').dataset.kind='expansion-choice';syncExpansionChoices();return;}
-  openModal(`<h2>${escape(game()?.openingTitle||'选择角色开局')}</h2><p class="modal-lead">${escape(game()?.openingDescription||'加载所选方案，再独立洗牌、发初始牌。当前进度可撤销恢复。')}</p>${openingChoicesHTML(saveEditorDraft(state))}`,state.gameId==='iron-helm');
+  openModal(`<h2>${escape(game()?.openingTitle||'选择角色开局')}</h2><p class="modal-lead">${escape(game()?.openingDescription||'加载所选方案，再独立洗牌、发初始牌。当前进度可撤销恢复。')}</p>${openingChoicesHTML(saveEditorDraft(state),{cardImage:game()?.cardImage})}`,['iron-helm','mage-knight'].includes(state.gameId));
   $('#modal').dataset.kind='opening-choice';
 }
 function syncExpansionChoices(){
@@ -332,7 +337,7 @@ function fitObjects(items){
   const left=Math.min(...horizontal.map(b=>b.left)),right=Math.max(...horizontal.map(b=>b.right)),top=Math.min(...bounds.map(b=>b.top)),bottom=Math.max(...bounds.map(b=>b.bottom));
   const dockWidth=dock?dimensions(state,dock.reference).w:0,edge=Math.min(18,width*.03),gap=Math.min(44,width*.052);
   const padding=dock?2*edge+gap:(insets.horizontalPadding??100);
-  zoom=Math.max(.2,Math.min(1.2,(width-padding)/(right-left+dockWidth),(height-(handView.hidden?140:100))/(bottom-top)));
+  zoom=Math.max(.2,Math.min(1.2,(width-padding)/(right-left+dockWidth),(height-(insets.verticalPadding??(handView.hidden?140:100)))/(bottom-top)));
   const centeredX=width/2-(left+right)/2*zoom;
   const dockLeft=width-edge-dockWidth*zoom;
   const viewX=dock?Math.min(centeredX,dockLeft-gap-right*zoom):centeredX;
@@ -542,7 +547,7 @@ function inspect(){
   const o=primary();if(!o)return;
   if(o.type==='card'||o.type==='deck'&&o.cards.length){
     const {w,h}=dimensions(state,o);
-    openModal(`<span class="section-eyebrow">${escape(objectName(o))}</span><h2>${o.faceUp?'卡牌正面':'卡牌背面'}</h2><div class="large-card" style="--card-ratio:${w/h}">${cardFace(texture(o.type==='deck'?o.cards.at(-1):o.assetId,o.faceUp),!o.faceUp)}</div><button class="primary-button" data-action="inspect-flip">⤾ 查看另一面</button>${state.mode==='edit'?'<button class="full-width quiet" data-action="properties">编辑卡牌属性 ↗</button>':''}`,w>h);
+    openModal(`<span class="section-eyebrow">${escape(objectName(o))}</span><h2>${o.faceUp?'卡牌正面':'卡牌背面'}</h2><div class="large-card" style="--card-ratio:${w/h}">${cardArt(o.type==='deck'?o.cards.at(-1):o.assetId,o.faceUp)}</div><button class="primary-button" data-action="inspect-flip">⤾ 查看另一面</button>${state.mode==='edit'?'<button class="full-width quiet" data-action="properties">编辑卡牌属性 ↗</button>':''}`,w>h);
   }else if(o.type==='board')openModal(`<h2>${escape(objectName(o))}</h2><img class="large-board" src="${escape(texture(o.assetId))}" alt="版图">`,true);
   else notify('在右侧面板中调整物件属性');
 }

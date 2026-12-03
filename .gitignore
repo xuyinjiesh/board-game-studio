@@ -5,3 +5,6 @@ tmp/
 
 # Local verification scripts and screenshots
 /output/
+
+# User-supplied Mage Knight art (not part of the public release)
+/public/assets/mage-knight/local/

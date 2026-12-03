@@ -1,7 +1,7 @@
 import {assetFor,dimensions} from './model.js';
 import {canResize} from './sizing.js';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function openingChoicesHTML(state,{editing=false}={}){
+export function openingChoicesHTML(state,{editing=false,cardImage}={}){
   const profiles=state.setupProfiles||[];
   const previews=profiles.map(p=>{
     const hero=p.setup.objects.find(o=>o.ihRole==='hero'&&(o.type==='card'||o.cards?.length))
@@ -10,7 +10,8 @@ export function openingChoicesHTML(state,{editing=false}={}){
     const id=p.coverAssetId??(hero?.assetId||hero?.cards?.at(-1)),asset=assetFor(state,id);
     if(!asset)return null;
     const piece=p.setup.objects.find(o=>o.type==='card'&&o.assetId===id);
-    return {asset,src:piece?.faceUp===false&&asset.back?asset.back:asset.front};
+    const face=piece?.faceUp!==false;
+    return {asset,src:cardImage?.(asset,face)||(face?asset.front:asset.back||asset.front)};
   });
   return `<div class="profile-list${previews.some(Boolean)?' profile-cards':''}" style="--profile-columns:${Math.max(1,Math.min(4,profiles.length))};--profile-compact-columns:${Math.max(1,Math.min(2,profiles.length))}">${profiles.map((p,i)=>{
     const hero=previews[i];
