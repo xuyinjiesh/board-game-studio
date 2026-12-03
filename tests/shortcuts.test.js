@@ -33,3 +33,12 @@ test('conflicting and reserved keys are rejected, with safe defaults for invalid
   assert.deepEqual(loadShortcuts({getItem:()=>JSON.stringify({...b,flip:'R'})}),b);
   assert.deepEqual(loadShortcuts({getItem:()=>{throw new Error('unavailable');}}),b);
 });
+test('play view keys are reserved and older bindings migrate without losing unrelated customizations',()=>{
+  const bindings=defaultShortcuts();
+  for(const key of ['W','A','S','D','Ctrl+G'])assert.match(bindingError(bindings,'help',key),/游玩/);
+  const old={...bindings,roll:'D',searchDeck:'S',rotate:'Shift+D',flip:'H',help:'Ctrl+G'};
+  const loaded=loadShortcuts({getItem:()=>JSON.stringify(old)});
+  assert.deepEqual(loaded,{...old,roll:'Alt+D',searchDeck:'Shift+S',help:'Ctrl+Shift+G'});
+  assert.equal(shortcutAction(loaded,event('g')),'stack');
+  assert.equal(shortcutAction(loaded,event('d',{altKey:true})),'roll');
+});

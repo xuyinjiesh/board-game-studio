@@ -174,11 +174,11 @@ function act(s,action,value,selected){
 const rules=[
   ['开局','选择地城、英雄与牌库。双人模式各自保管骰池、物品和伤害。队伍起始等级 1、持有 1 瓶药剂；森林或混编时，从备用基础药剂选一张放到初始药剂位。地城开场效果按牌面结算。'],
   ['时间与房门','每回合开始花费 2 时间，再探索补足门位，或进入一扇门。揭开新门后可逃离并保留开门状态；再次进入已开启的门不能逃离。不能在牌库无牌或门位已满时探索。'],
-  ['遭遇','查看当前及之前所有楼层的挑战框。怪物战通常投掷三个属性；陷阱先选一种破解方式、支付其时间、再投指定属性。拖动骰子覆盖挑战框。按牌面结算护甲框、技能和剩余伤害 / 时间；骰子可选中后按 D 投掷。'],
+  ['遭遇','查看当前及之前所有楼层的挑战框。怪物战通常投掷三个属性；陷阱先选一种破解方式、支付其时间、再投指定属性。拖动骰子覆盖挑战框。按牌面结算护甲框、技能和剩余伤害 / 时间；骰子可选中后按 Shift+D 投掷。'],
   ['战利品','幸存后把遭遇牌作物品、技能、药剂之一或经验。按等级牌核对容量；替换的物品或技能可移至队伍经验。将升级支付的牌移至已用经验，再确认晋级。已获得或已支付的牌不参与重洗。'],
   ['楼梯与首领','牌库用尽揭露楼梯，可在回合结束时（或开始回合恰好揭露时）下降。牌库用尽后，每 3 点实际追加时间造成 1 点楼梯伤害。第三层以后翻至首领面，不再每轮花费 2 时间；需要花费的时间改为按规则放逐骰子。'],
   ['暗影森林与混合牌库','队伍有中毒时，探索后和每轮首领战开始时掷 1 骰，加上开门上的叶子数。若大于全队中毒，普通森林移去 1 毒、混编不移除；否则移去 1 毒并令同一英雄受 2 伤。混合牌库仅纳入各盒带混编图标的 22 张遭遇牌。战役和骰子的放逐 / 储存由玩家记录。'],
-  ['工坊操作','拖动骰子和牌；Shift 多选，D 投骰，右键查看大图，F 翻面。滚轮可调整数值标记，同一套撤销 / 重做可恢复流程按钮与手动操作。']
+  ['工坊操作','拖动骰子和牌；Shift 多选，Shift+D 投骰，右键查看大图，F 翻面。滚轮可调整数值标记，同一套撤销 / 重做可恢复流程按钮与手动操作。']
 ];
 const journal=()=>`<span class="section-eyebrow">${subtitle} · CHRIS CIESLIK</span><h2>${title} · 规则手册</h2><p class="modal-lead">本桌面提供部分流程辅助，不自动裁判挑战、战利品限制或胜负。</p><ol class="rule-steps">${rules.map(([name,text])=>`<li><strong>${e(name)}</strong><p>${e(text)}</p></li>`).join('')}</ol><div class="odd-dialog-actions"><a href="https://asmadigames.com/rules/ODDRules_v15_proof.pdf" target="_blank" rel="noopener noreferrer">基础版 v1.5 规则 ↗</a><a href="https://www.onedeckdungeon.com/faq.php" target="_blank" rel="noopener noreferrer">发行方 FAQ ↗</a><a href="https://www.rulespal.com/one-deck-dungeon-forest-of-shadows/rulebook" target="_blank" rel="noopener noreferrer">暗影森林规则（英文）↗</a></div>`;
 const zone=(label,subtitle,box,extra='')=>({className:`odd-zone ${extra}`,label,subtitle,box});

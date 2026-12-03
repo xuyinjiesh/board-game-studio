@@ -5,7 +5,7 @@ import {boardImageSource,updateBoardImage} from './board-images.js';
 import {deckControlsHTML,deckSearchHTML} from './deck-controls.js';
 import {canResize,resizeObjects,matchObjectSize} from './sizing.js';
 import {sharedDice,sharedTokens,sharedDieImage,sharedToken} from './shared-assets.js';
-import {SHORTCUT_STORAGE,shortcutDefinitions,defaultShortcuts,eventShortcut,bindingError,loadShortcuts,shortcutAction,deckShortcutAction} from './shortcuts.js';
+import {SHORTCUT_STORAGE,shortcutDefinitions,defaultShortcuts,eventShortcut,bindingError,loadShortcuts,shortcutAction,deckShortcutAction,tablePanDirections,tablePanLockKey} from './shortcuts.js';
 import {deckEntries,replaceDeckEntries,flipTopCard,shuffleDeck,setDeckFace,createFixedPile,canMoveObject,adjustTokenValue,adjustDieValue,rotateHeldObject,createSession,applySetup,createDealSlot,validateDeals,assetFor,baseObject,uid,nextZ,rollDieValue,dimensions,objectsInRect,pointOnObject,drawDestination,drawFromDeck,drawDeckCard,moveDeckContents,takeDeckCard,mergeCards,shuffled,COLORS,COLOR_NAMES} from './model.js';
 import {gameFor,migrateSession,makeExhibit,saveEditorDraft,openEditor,addSetupProfile,switchSetupProfile,updateSetupProfile,removeSetupProfile,startOpening,hasOpeningChoice} from './project-session.js';
 import {projectStore} from './project-store.js';
@@ -19,10 +19,13 @@ import {isHandCard,handCards,acceptsHandCard,leaveHand,insertHandCard,sortHand,h
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const textInput='input,textarea,select,[contenteditable]:not([contenteditable="false"])';
 let shortcuts=loadShortcuts(localStorage);
 const RECOVERY='tablecraft.recovery.v2';
 let state=createSession(),storageFailed=false,workspaceLoaded=false,plaza,savedFingerprint='';
 let selected=new Set(),history=[],future=[],tab='cards',zoom=1,pan={x:0,y:0},drag=null,saveTimer,spaceDown=false,importPurpose='new',pendingImages=[],rolling=new Set();
+let tablePanLocked=false,tablePanFrame=null,lastTablePanFrame=0;
+const tablePanKeys=new Set();
 let metaEditing=null,pendingExport=null,exportReplacementId;
 let pickingDrawTarget=null,movingDeckContents=null,deckMenuId=null,openingDraft=null;
 const currentDeckScope=()=>deckMenuId&&primary()?.id===deckMenuId?'pile':'top';
@@ -63,6 +66,7 @@ function diceTemplates(){return [...commonDiceTemplates(),...(game()?.dice||[])]
 function commonTokenTemplates(){return [...sharedTokens,{kind:'disc',name:'圆形标记',color:'#c79e62',description:'自由用途 · 可修改颜色'}];}
 function tokenTemplates(){return [...commonTokenTemplates(),...(game()?.tokens||[])];}
 export async function activateSession(session,{newExample=false,chooseProfile=false}={}){
+  stopTablePan();releaseSpacePan();tablePanLocked=false;renderTablePanStatus();
   closeDeckMenu();cancelDrawTarget();state=migrateSession(session);workspaceLoaded=true;savedFingerprint='';selected.clear();rolling.clear();history=[];future=[];historyCodec.clear();tab=gameTab='cards';activeDrawer=state.mode==='edit'?'assets':null;
   if(state.mode==='play'&&(state.awaitingOpening||(newExample||chooseProfile)&&hasOpeningChoice(state))){state.awaitingOpening=true;state.objects=[];}
   $('#modal').close();$('#plaza').hidden=true;$('#app').hidden=false;
@@ -193,6 +197,7 @@ function setDrawer(name){if(name&&innerWidth<900){selected.clear();renderSelecti
 function keepOpeningView(profileId=state.activeSetupProfileId){return state.mode==='edit'&&!!game()?.keepDraftView&&profileId===state.activeSetupProfileId;}
 function setMode(mode){
   closeDeckMenu();cancelDrawTarget();if(mode===state.mode)return;
+  stopTablePan();releaseSpacePan();
   if(mode==='edit'&&state.playOriginKey){plaza.edit(state).catch(error=>notify(error.message));return;}
   if(mode==='play'&&hasOpeningChoice(state)){chooseOpening();return;}
   const fitView=mode!=='play'||!keepOpeningView();
@@ -315,7 +320,7 @@ function renderInspector(force=true){
   if(!o){updateRegion(el,'',{force});return;}else{
     const a=assetFor(state,o.assetId),step=game()?.rotationStep?.(state,o),nudge=step&&step!==90?step:15;
     html=`<div class="selected-heading"><span class="tiny-label">${items.length>1?`已选择 ${items.length} 个物件`:'当前选中'}</span><h2>${escape(objectName(o))}</h2><span class="object-type">${({card:'双面卡牌',deck:o.maxCards===1?'固定牌位':`牌堆 · ${o.cards?.length || 0} 张`,die:`${o.faces?.length??6} 面骰 · 单面显示`,token:'桌面标记',board:'自定义版图',deal:'开局发牌位置'})[o.type]}</span></div>`+openingHTML(o)+
-    (o.type==='card'?`<button class="inspector-card" data-action="inspect">${cardFace(texture(o.assetId,o.faceUp),!o.faceUp)}</button><div class="two-buttons"><button data-action="flip">⤾ 翻面 <kbd>F</kbd></button><button data-action="rotate">↻ 旋转 <kbd>R</kbd></button></div>`:o.type==='deck'?`<div class="deck-preview">${o.cards.length?cardFace(texture(o.cards.at(-1),o.faceUp)):fallbackBack()}${o.maxCards===1?'':`<b>${o.cards.length}</b>`}</div><button class="primary-button" data-action="draw" ${!o.cards.length?'disabled':''}>发到指定位置 ↗</button><div class="two-buttons"><button data-action="shuffle">⤨ 洗牌</button><button data-action="spread">▱ 展开全部</button></div><p class="subtle-note">${state.mode==='edit'?'点击选择牌堆，直接拖动整叠来安排开局。':o.fixedPosition?'固定牌位：直接拖动取顶牌，牌位保持固定。':'直接拖动取顶牌，长按打开牌堆菜单。'}默认操作顶牌；长按打开牌堆菜单，菜单中 D 发牌、S 搜寻、R 洗牌。Shift 多选卡牌后按 G 可合堆。</p>`:o.type==='die'?`<div class="die-preview" style="--swatch:${COLORS[o.color]}"><span>${dieVisual(o)}</span><small>${escape(o.name||COLOR_NAMES[o.color])} · D${o.faces.length}</small></div><button class="primary-button" data-action="roll">⚄ 掷出这一颗 <kbd>D</kbd></button><div class="inspector-section"><h3>手动调整骰面</h3><div class="face-picker">${o.faces.map(v=>`<button data-die-value="${v}" class="${v===o.value?'active':''}">${v}</button>`).join('')}</div><p class="subtle-note">选中后按数字键切换骰面，<kbd>0</kbd> 对应 10 点。<br>开局时可保留当前骰面，或随机投掷。</p></div>`:o.type==='token'?`<div class="token-preview" style="background:${/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#b86231'}">${tokenFace(o)}</div><p class="subtle-note">${escape(tokenTemplates().find(t=>t.kind===o.kind)?.description||'自由拖动、复制和摆放，记录你的游戏状态。')}</p>`:o.type==='deal'?'<p class="subtle-note">这是发牌位置，开始游玩后才会生成实际卡牌。可以直接拖动、旋转和复制。</p>':`<img class="board-preview" src="${escape(boardPreview(a?.front))}" alt="版图预览">`)+
+    (o.type==='card'?`<button class="inspector-card" data-action="inspect">${cardFace(texture(o.assetId,o.faceUp),!o.faceUp)}</button><div class="two-buttons"><button data-action="flip">⤾ 翻面 <kbd>F</kbd></button><button data-action="rotate">↻ 旋转 <kbd>R</kbd></button></div>`:o.type==='deck'?`<div class="deck-preview">${o.cards.length?cardFace(texture(o.cards.at(-1),o.faceUp)):fallbackBack()}${o.maxCards===1?'':`<b>${o.cards.length}</b>`}</div><button class="primary-button" data-action="draw" ${!o.cards.length?'disabled':''}>发到指定位置 ↗</button><div class="two-buttons"><button data-action="shuffle">⤨ 洗牌</button><button data-action="spread">▱ 展开全部</button></div><p class="subtle-note">${state.mode==='edit'?'点击选择牌堆，直接拖动整叠来安排开局。':o.fixedPosition?'固定牌位：直接拖动取顶牌，牌位保持固定。':'直接拖动取顶牌，长按打开牌堆菜单。'}默认操作顶牌；长按打开牌堆菜单，菜单中 ${escape(shortcuts.roll)} 发牌、${escape(shortcuts.searchDeck)} 搜寻、${escape(shortcuts.rotate)} 洗牌。Shift 多选卡牌后按 ${escape(shortcuts.stack)} 可合堆。</p>`:o.type==='die'?`<div class="die-preview" style="--swatch:${COLORS[o.color]}"><span>${dieVisual(o)}</span><small>${escape(o.name||COLOR_NAMES[o.color])} · D${o.faces.length}</small></div><button class="primary-button" data-action="roll">⚄ 掷出这一颗 <kbd>${escape(shortcuts.roll)}</kbd></button><div class="inspector-section"><h3>手动调整骰面</h3><div class="face-picker">${o.faces.map(v=>`<button data-die-value="${v}" class="${v===o.value?'active':''}">${v}</button>`).join('')}</div><p class="subtle-note">选中后按数字键切换骰面，<kbd>0</kbd> 对应 10 点。<br>开局时可保留当前骰面，或随机投掷。</p></div>`:o.type==='token'?`<div class="token-preview" style="background:${/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#b86231'}">${tokenFace(o)}</div><p class="subtle-note">${escape(tokenTemplates().find(t=>t.kind===o.kind)?.description||'自由拖动、复制和摆放，记录你的游戏状态。')}</p>`:o.type==='deal'?'<p class="subtle-note">这是发牌位置，开始游玩后才会生成实际卡牌。可以直接拖动、旋转和复制。</p>':`<img class="board-preview" src="${escape(boardPreview(a?.front))}" alt="版图预览">`)+
     `<div class="inspector-section"><div class="section-title"><h3>物件属性</h3><button data-action="lock" class="text-button">${o.locked?'⌑ 已锁定':'⌑ 锁定'}</button></div><div class="property-row"><label>角度 <input type="number" data-property="rotation" value="${Math.round(o.rotation)}" step="${nudge}" min="-360" max="360" ${!isMovable(o)?'disabled':''}></label><span>°</span></div><div class="two-buttons"><button data-action="rotate-left">↶ −${nudge}°</button><button data-action="rotate-small">↻ +${nudge}°</button></div>${o.type==='token'&&!sharedToken(o.kind)&&state.mode==='edit'?`<div class="property-row"><label>标记颜色 <input type="color" data-property="color" value="${/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#b86231'}"></label></div>`:''}<div class="two-buttons"><button data-action="duplicate">⧉ 复制</button><button data-action="bring-front">↑ 置顶</button></div>${(o.type==='card'||o.type==='token'&&o.kind==='custom')&&state.mode==='edit'?'<button class="full-width quiet" data-action="change-back">更换背面图片 ↗</button>':''}<button class="danger-button" data-action="delete">移除选中物件</button></div>`;
   }
   updateRegion(el,html,{force});
@@ -324,10 +329,45 @@ function renderInspector(force=true){
 }
 function settingsHTML(){return `<div class="project-fields"><h3>项目资料</h3><label>游戏名称<input data-meta="name" maxlength="100" value="${escape(state.name)}"></label><label>一句话介绍<textarea data-meta="description" maxlength="1000" rows="2">${escape(state.meta?.description)}</textarea></label><div class="project-field-pair"><label>人数<input data-meta="players" maxlength="100" placeholder="例如 2–4 人" value="${escape(state.meta?.players)}"></label><label>时长<input data-meta="duration" maxlength="100" placeholder="例如 20 分钟" value="${escape(state.meta?.duration)}"></label></div><label>规则说明<textarea data-meta="rules" maxlength="20000" rows="4" placeholder="写下你的游戏玩法…">${escape(state.meta?.rules)}</textarea></label><button class="full-width quiet" data-action="plaza">返回作品广场</button></div><div class="inspector-section table-settings"><h3>桌布与交互</h3><label class="toggle-row"><span>操作音效</span><input type="checkbox" data-setting="sound" ${state.settings.sound?'checked':''}><i></i></label><label class="toggle-row"><span>显示网格</span><input type="checkbox" data-setting="grid" ${state.settings.grid?'checked':''}><i></i></label><label class="toggle-row"><span>${escape(game()?.snapLabel||'网格吸附')}</span><input type="checkbox" data-setting="snap" ${state.settings.snap?'checked':''}><i></i></label><label class="range-row"><span>摆放自然错位 <b>${state.settings.scatter}°</b></span><input type="range" min="0" max="12" value="${state.settings.scatter}" data-setting="scatter"></label><div class="theme-picker">${[['forest','苔绿'],['linen','亚麻'],['night','深夜']].map(([v,n])=>`<button data-theme="${v}" class="${state.settings.theme===v?'active':''}" title="${n}"><i class="${v}"></i>${n}</button>`).join('')}</div></div>`;}
 function transformScene(){scene.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;$('#zoom-label').textContent=`${Math.round(zoom*100)}%`;renderDeckDrawTools();updateBoardImages();syncFloatingHandCard();}
+function canPanTable(){return state.mode==='play'&&!state.awaitingOpening&&!tablePanLocked&&!drag&&!$('#app').hidden&&!$('#modal').open;}
+function releaseSpacePan(){spaceDown=false;viewport.classList.remove('space-pan');}
+function stopTablePan(){
+  tablePanKeys.clear();
+  if(tablePanFrame!==null)cancelAnimationFrame(tablePanFrame);
+  tablePanFrame=null;
+}
+function panTableWithKeys(distance){
+  let x=0,y=0;
+  for(const key of tablePanKeys){const [dx,dy]=tablePanDirections[key];x+=dx;y+=dy;}
+  if(!x&&!y)return;
+  const scale=distance/Math.hypot(x,y);
+  if(!gameSurface.hidden){gameSurface.scrollBy(x*scale,y*scale);return;}
+  pan.x-=x*scale;pan.y-=y*scale;transformScene();
+}
+function animateTablePan(now){
+  if(!canPanTable()){stopTablePan();return;}
+  panTableWithKeys(Math.min(now-lastTablePanFrame,32)*.52);
+  lastTablePanFrame=now;
+  tablePanFrame=requestAnimationFrame(animateTablePan);
+}
+function renderTablePanStatus(){
+  const status=$('#table-pan-status');
+  status.classList.toggle('is-locked',tablePanLocked);
+  status.querySelector('[role="status"]').textContent=tablePanLocked?'平移已锁定':'平移未锁定';
+}
+function toggleTablePanLock(){
+  tablePanLocked=!tablePanLocked;
+  if(tablePanLocked){
+    stopTablePan();releaseSpacePan();
+    if(drag?.kind==='pan')endDrag({pointerId:drag.pointerId});
+  }
+  renderTablePanStatus();
+}
 function fitObjects(items){
   const r=viewport.getBoundingClientRect();if(!r.width||!r.height)return;
   const insets=game()?.viewInsets?.(r,state)||{},insetLeft=insets.left||0,width=r.width-insetLeft-(insets.right||0);
-  const height=r.height-(handView.hidden?0:handView.offsetHeight+30)-(insets.top||0)-(insets.bottom||0);
+  const handInset=handView.hidden?0:r.bottom-handView.getBoundingClientRect().top+6;
+  const height=r.height-handInset-(insets.top||0)-(insets.bottom||0);
   if(state.mode==='play')items=items.filter(o=>!o.handId);
   if(!items.length){zoom=1;pan={x:r.width/2-720,y:height/2-500};transformScene();return;}
   const bounds=items.map(o=>{const {w,h}=dimensions(state,o),a=o.rotation*Math.PI/180,hw=(Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*h)/2,hh=(Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*h)/2;return {left:o.x-hw,right:o.x+hw,top:o.y-hh,bottom:o.y+hh};});
@@ -483,7 +523,7 @@ function duplicate(){
   try{validateDeals([...state.objects,...added]);}catch(error){notify(error.message);return;}
   mutate(()=>{state.objects.push(...added);selected=new Set(added.map(o=>o.id));},{audio:()=>playObjects(items)});
 }
-function openModal(html,wide=false){$('#modal').dataset.kind='';updateRegion($('#modal-content'),assetHTML(html),{force:true});$('#modal').classList.toggle('wide',wide);if(!$('#modal').open)$('#modal').showModal();}
+function openModal(html,wide=false){stopTablePan();releaseSpacePan();$('#modal').dataset.kind='';updateRegion($('#modal-content'),assetHTML(html),{force:true});$('#modal').classList.toggle('wide',wide);if(!$('#modal').open)$('#modal').showModal();}
 function rules(){if(game()?.journal){gameAction('journal','');return;}const rules=game()?.rules;openModal(`<span class="section-eyebrow">HOW TO PLAY</span><h2>${escape(rules?.title||state.name)}</h2>${rules?`<p class="modal-lead">${escape(rules.credit)}</p><ol class="rule-steps">${rules.steps.map(([title,text])=>`<li><strong>${escape(title)}</strong><p>${escape(text)}</p></li>`).join('')}</ol><a class="primary-button" href="${rules.pdf}" target="_blank" rel="noopener">打开完整规则 ↗</a>${(rules.links||[]).map(([label,url])=>`<a class="primary-button" href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a>`).join('')}`:''}<div class="project-rules-text">${escape(state.meta?.rules||(!rules?'还没有规则说明，可在编辑模式的「桌面」中填写。':''))}</div>${game()?.score?`<p class="subtle-note">参考得分：${game().score(state).total}</p>`:''}<p class="subtle-note">工坊提供自由操作桌面，游戏规则由玩家执行。</p>`);}
 
 function renderGameDialog(){
@@ -535,7 +575,7 @@ function renderShortcutHints(){
 }
 function help(){
   openModal(`<span class="section-eyebrow">A LITTLE GUIDE</span><h2>操作与快捷键</h2><p class="modal-lead">点击快捷键后按下新组合，立即保存。所有游戏共用此设置。</p><p id="shortcut-feedback" role="status" aria-live="polite"></p><div class="shortcut-settings">${shortcutDefinitions.map(d=>`<label><span>${d.label}</span><input data-shortcut="${d.id}" aria-label="${d.label}快捷键" value="${escape(shortcuts[d.id])}" readonly autocomplete="off" spellcheck="false"></label>`).join('')}</div><button class="full-width quiet" data-action="reset-shortcuts">恢复默认快捷键</button><h3>鼠标与基础操作</h3><div class="shortcut-list">${[
-    ['Esc','关闭弹窗 / 取消选择；游玩时显示编辑入口'],['拖动物件','拿起、移动、松手摆放'],['空白处左键拖动','框选多个部件'],['Shift + 点击 / 框选','追加选择多个物件'],['空格 + 拖动 / 中键拖动','平移桌面'],['悬停物件 + 滚轮','旋转部件；骰子和数值标记增减值'],['Ctrl + 滚轮','缩放桌面'],['数值标记上滚轮','调整数值，遵守游戏范围'],['双击卡牌 / 牌堆 / 骰子','卡牌翻面 / 只翻顶牌 / 投掷'],['选中骰子 + 数字键','切换骰面；0 = 10 点，优先于适应桌面'],['游玩时点击 / 拖动 / 长按牌堆','选择顶牌 / 拖走顶牌 / 打开牌堆菜单'],['编辑时拖动牌堆','移动整叠'],['拖到牌堆中央','自动加入牌堆，无需按 Alt'],['拖到单张卡牌中央','吸附对齐；按 Alt 合并为牌堆'],['右键物件','查看卡牌详情或物件属性']
+    ['Esc','关闭弹窗 / 取消选择；游玩时显示编辑入口'],['拖动物件','拿起、移动、松手摆放'],['空白处左键拖动','框选多个部件'],['Shift + 点击 / 框选','追加选择多个物件'],['W / A / S / D','游玩时向上 / 左 / 下 / 右移动视角，按住持续移动'],[tablePanLockKey,'游玩时锁定 / 解锁桌面平移'],['空格 + 左键拖动','平移桌面'],['中键拖动','编辑时平移桌面'],['悬停物件 + 滚轮','旋转部件；骰子和数值标记增减值'],['Ctrl + 滚轮','缩放桌面'],['数值标记上滚轮','调整数值，遵守游戏范围'],['双击卡牌 / 牌堆 / 骰子','卡牌翻面 / 只翻顶牌 / 投掷'],['选中骰子 + 数字键','切换骰面；0 = 10 点，优先于适应桌面'],['游玩时点击 / 拖动 / 长按牌堆','选择顶牌 / 拖走顶牌 / 打开牌堆菜单'],['编辑时拖动牌堆','移动整叠'],['拖到牌堆中央','自动加入牌堆，无需按 Alt'],['拖到单张卡牌中央','吸附对齐；按 Alt 合并为牌堆'],['右键物件','查看卡牌详情或物件属性']
   ].map(([k,v])=>`<div><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div><p class="subtle-note">快捷键保存在当前浏览器，Ctrl 组合也支持 Command 键。Tab 切换输入框，Esc 关闭窗口。</p>`);
 }
 function storeShortcuts(next){
@@ -718,6 +758,7 @@ document.addEventListener('focusout',e=>{
 });
 
 viewport.addEventListener('pointerdown',e=>{
+  if(state.mode==='play'&&e.button===1){e.preventDefault();return;}
   if(!gameSurface.hidden)return;
   if(movingDeckContents&&e.button===0&&!e.target.closest('button,.view-tools,#game-controls')){
     e.preventDefault();
@@ -903,7 +944,7 @@ viewport.addEventListener('wheel',e=>{
 viewport.addEventListener('contextmenu',e=>{const node=e.target.closest('.table-object');if(!node)return;e.preventDefault();if(drag?.kind==='deck-menu')return;if(drag)endDrag({pointerId:drag.pointerId},true);const o=state.objects.find(x=>x.id===node.dataset.id);if(!o)return;select(o);if(o.type==='deck'&&state.mode==='play'&&currentDeckScope()==='pile')renderDeckDrawTools();else if(o.type==='card'||o.type==='deck'&&currentDeckScope()==='top'&&o.cards.length)inspect();else properties();});
 viewport.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
 document.addEventListener('keydown',e=>{
-  if($('#app').hidden)return;
+  if($('#app').hidden||e.defaultPrevented||e.isComposing)return;
   if((pickingDrawTarget||movingDeckContents)&&e.key==='Escape'){e.preventDefault();cancelDrawTarget();notify('已取消选择位置');return;}
   if(pickingDrawTarget||movingDeckContents)return;
   if(e.target.matches('[data-shortcut]')){
@@ -914,7 +955,20 @@ document.addEventListener('keydown',e=>{
     if(error){$('#shortcut-feedback').textContent=error;return;}
     if(storeShortcuts({...shortcuts,[id]:key})){e.target.value=key;$('#shortcut-feedback').textContent='已保存快捷键';}return;
   }
-  const typing=e.target.closest('input,textarea,select,[contenteditable="true"]');
+  const typing=e.target.closest(textInput);
+  if(!typing&&!$('#modal').open&&state.mode==='play'&&!state.awaitingOpening){
+    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)stopTablePan();
+    const key=eventShortcut(e);
+    if(key===tablePanLockKey){e.preventDefault();if(!e.repeat)toggleTablePanLock();return;}
+    if(Object.hasOwn(tablePanDirections,key)){
+      e.preventDefault();
+      if(canPanTable()&&!e.repeat){
+        tablePanKeys.add(key);
+        if(tablePanFrame===null){panTableWithKeys(8);lastTablePanFrame=performance.now();tablePanFrame=requestAnimationFrame(animateTablePan);}
+      }
+      return;
+    }
+  }
   if(!typing&&!$('#modal').open&&!drag&&e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowLeft','ArrowRight'].includes(e.key)&&isHandCard(state,primary())&&!primary().locked){
     e.preventDefault();const o=primary(),index=handCards(state).indexOf(o);
     mutate(()=>insertHandCard(state,o,index+(e.key==='ArrowRight'?1:-1)));return;
@@ -926,7 +980,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'&&drag){e.preventDefault();endDrag({pointerId:drag.pointerId},true);return;}
   if(e.key==='Alt'&&drag){e.preventDefault();updateCardSnapPreview(true);return;}
-  if(e.code==='Space'&&gameSurface.hidden&&!e.target.closest('input,textarea,select,[contenteditable="true"]')&&!$('#modal').open&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();spaceDown=true;viewport.classList.add('space-pan');return;}
+  if(e.code==='Space'&&gameSurface.hidden&&!typing&&!$('#modal').open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(state.mode==='edit'||!tablePanLocked)){e.preventDefault();spaceDown=true;viewport.classList.add('space-pan');return;}
   if(drag)return;
   if(e.key==='Escape'&&!$('#modal').open){if(deckMenuId){closeDeckMenu();return;}if(activeDrawer){setDrawer(null);return;}select(null);if(state.mode==='play')revealEditor();return;}
   if(typing||$('#modal').open)return;
@@ -935,8 +989,14 @@ document.addEventListener('keydown',e=>{
   if(commands[command]){e.preventDefault();if(!e.repeat)commands[command]();}
 
 });
-document.addEventListener('keyup',e=>{if(e.code==='Space'){spaceDown=false;viewport.classList.remove('space-pan');}if(e.key==='Alt'&&drag)updateCardSnapPreview(false);});
-window.addEventListener('blur',()=>{spaceDown=false;viewport.classList.remove('space-pan');if(drag)endDrag({pointerId:drag.pointerId},true);});
+document.addEventListener('keyup',e=>{
+  if(e.code==='Space')releaseSpacePan();
+  if(tablePanKeys.delete(e.key.toUpperCase())&&!tablePanKeys.size)stopTablePan();
+  if(e.key==='Alt'&&drag)updateCardSnapPreview(false);
+});
+document.addEventListener('focusin',e=>{if(e.target.closest(textInput))stopTablePan();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTablePan();});
+window.addEventListener('blur',()=>{stopTablePan();releaseSpacePan();if(drag)endDrag({pointerId:drag.pointerId},true);});
 objects.addEventListener('keydown',e=>{if(e.key==='Enter'){const o=state.objects.find(o=>o.id===e.target.closest('.table-object')?.dataset.id);if(o)select(o,e.shiftKey);}});
 $('#modal').addEventListener('close',()=>{if(!$('#modal').open&&state.awaitingOpening&&['opening-choice','expansion-choice'].includes($('#modal').dataset.kind))plaza.show('all').catch(error=>notify(error.message));});
 async function imageData(file){if(file.size>20*1024*1024)throw new Error('单张图片请小于 20 MB');if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('只支持 PNG、JPG 和 WebP 图片');const image=await createImageBitmap(file);const scale=Math.min(1,1200/Math.max(image.width,image.height)),canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);image.close();return {data:canvas.toDataURL('image/webp',.9),width:canvas.width,height:canvas.height,name:file.name.replace(/\.[^.]+$/,'').slice(0,80)};}

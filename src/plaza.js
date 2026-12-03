@@ -40,7 +40,7 @@ export function createPlaza({flush,activate,notify,forgetDraft=()=>{}}){
     const info=classificationFor(session.gameId),tags='<div class="plaza-card-tags" aria-label="游戏分类">'+info.tags.map(tag=>'<span>'+escape(tag)+'</span>').join('')+'</div>';
     const bars='<span class="plaza-difficulty-bars" aria-hidden="true">'+Array.from({length:5},(_,i)=>'<i'+(info.level&&i<info.level?' class="filled"':'')+'></i>').join('')+'</span>';
     const difficulty=info.level?'<a class="plaza-difficulty" href="'+escape(info.ratings[0].url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+escape('难度参考：'+info.label+'，BGG 复杂度 '+info.score+'/5，查看来源')+'" title="'+escape('原作复杂度参考；'+(info.note||'扩展与自定义修改可能改变实际体验。'))+'">'+bars+'<span>'+escape(info.label)+'</span><small>'+escape(info.score)+'/5</small></a>':'<span class="plaza-difficulty unrated" title="'+escape(info.note||'尚无公开复杂度参考')+'">'+bars+'<span>难度待评</span></span>';
-    return '<article class="plaza-card" data-cover-tone="'+tone+'"><div class="plaza-art">'+badge+'<div class="plaza-cover-stack">'+art+'</div></div><div class="plaza-card-body"><h3>'+escape(session.name)+'</h3>'+tags+'<p>'+escape(session.meta?.description||'自由摆放，随时开始。')+'</p><div class="plaza-card-meta">'+meta+difficulty+'</div><div class="plaza-card-actions">'+buttons+'</div>'+(type==='exhibit'?'<button class="unlist-exhibit" data-unlist'+attrs+'>撤销发布</button>':type==='project'?'<button class="delete-draft" data-delete-draft'+attrs+'>删除草稿</button>':'')+'</div></article>';
+    return '<article class="plaza-card" data-cover-tone="'+tone+'"><div class="plaza-art">'+badge+'<div class="plaza-cover-stack">'+art+'</div></div><div class="plaza-card-body"><h2>'+escape(session.name)+'</h2>'+tags+'<p>'+escape(session.meta?.description||'自由摆放，随时开始。')+'</p><div class="plaza-card-meta">'+meta+difficulty+'</div><div class="plaza-card-actions">'+buttons+'</div>'+(type==='exhibit'?'<button class="unlist-exhibit" data-unlist'+attrs+'>撤销发布</button>':type==='project'?'<button class="delete-draft" data-delete-draft'+attrs+'>删除草稿</button>':'')+'</div></article>';
   }
   function renderCards(){
     const query=$('#plaza-search').value.trim().toLowerCase(),matches=s=>{const info=classificationFor(s.gameId);return [s.name,s.meta?.description,...info.tags,info.level?info.label:''].join(' ').toLowerCase().includes(query);},cards=[];
@@ -48,14 +48,11 @@ export function createPlaza({flush,activate,notify,forgetDraft=()=>{}}){
       for(const game of examples){if(exhibits.some(e=>libraryName(e.session.name)===libraryName(game.title)))continue;const s=game.preview;if(matches(s))cards.push(card(s,'example',game.id,cards.length<3));}
       for(const entry of exhibits)if(matches(entry.session))cards.push(card(entry.session,'exhibit',entry.id));
     }else for(const entry of projects)if(matches(entry.session))cards.push(card(entry.session,'project',entry.id));
-    $('#plaza-grid').innerHTML=cards.join('')||'<div class="plaza-empty"><span aria-hidden="true">'+icon('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>')+'</span><h3>'+ (query?'没有找到相关游戏':'灵感的第一步，从这里开始')+'</h3><p>'+(query?'换个关键词，发现另一种好玩。':'点击「新建游戏」，或从作品广场编辑一款喜欢的游戏。')+'</p></div>';
+    $('#plaza-grid').innerHTML=cards.join('')||'<div class="plaza-empty"><span aria-hidden="true">'+icon('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>')+'</span><h2>'+ (query?'没有找到相关游戏':'灵感的第一步，从这里开始')+'</h2><p>'+(query?'换个关键词，发现另一种好玩。':'点击「新建游戏」，或从作品广场编辑一款喜欢的游戏。')+'</p></div>';
     document.querySelectorAll('[data-plaza-filter]').forEach(b=>{const active=b.dataset.plazaFilter===filter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     $('#plaza-section-title').textContent=filter==='all'?'作品广场':'本地草稿';
-    $('#plaza-section-note').textContent=filter==='all'?'选择一个游戏，开始游玩或编辑。':'直接摆放、设置开局，修改自动保存在这里。';
     $('#plaza-project-count').textContent=String(projects.length);
     $('#plaza-result-count').textContent=cards.length+(query?' 个结果':filter==='all'?' 款游戏':' 份草稿');
-    $('#plaza-welcome-title').innerHTML=filter==='all'?'下一局，<em>玩点什么？</em>':'把灵感，<em>摆上桌面。</em>';
-    $('#plaza-welcome-note').innerHTML=filter==='all'?'从一场小小的冒险，到一个全新的灵感。<br>找一款喜欢的游戏，把时间留给好玩。':'每一个好游戏，都从一个小小的想法开始。<br>继续打磨你的作品，让下一局更有意思。';
   }
   async function openGame(source,originKey,edit,newExample=false){
     await flush();
@@ -89,7 +86,7 @@ export function createPlaza({flush,activate,notify,forgetDraft=()=>{}}){
         [projects,exhibits]=await Promise.all([projectStore.list(),projectStore.exhibits()]);
         projects.sort((a,b)=>b.updatedAt-a.updatedAt);exhibits.sort((a,b)=>b.publishedAt-a.publishedAt);renderCards();
       }catch(error){
-        $('#plaza-grid').innerHTML=`<div class="plaza-empty" role="alert"><h3>本地存档暂时无法读取</h3><p>${escape(error.message)}</p><button class="primary-button" data-retry-library>重试读取</button></div>`;
+        $('#plaza-grid').innerHTML=`<div class="plaza-empty" role="alert"><h2>本地存档暂时无法读取</h2><p>${escape(error.message)}</p><button class="primary-button" data-retry-library>重试读取</button></div>`;
         throw error;
       }finally{$('#plaza-loading').hidden=true;}
     },

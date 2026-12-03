@@ -5,11 +5,12 @@ import {defaultShortcuts,shortcutAction,deckShortcutAction} from '../src/shortcu
 import {createSession,baseObject,deckEntries,replaceDeckEntries,drawDeckCard,moveDeckContents,validateSession} from '../src/model.js';
 function fixture(){const s=createSession();s.assets=['a','b','c'].map(id=>({id,type:'card',name:`牌 ${id}`,width:160,height:240,front:'/assets/card-01-front.webp'}));const deck={...baseObject('deck',300,300),name:'测试牌堆',cards:[]};replaceDeckEntries(deck,[{assetId:'a',faceUp:false},{assetId:'b',faceUp:true},{assetId:'c',faceUp:false}]);s.objects=[deck];return {s,deck};}
 test('pile shortcuts are scoped without overriding normal rotation or dice shortcuts',()=>{
-  const keys=defaultShortcuts(),command=key=>shortcutAction(keys,{key});
-  assert.equal(command('q'),null);assert.equal(deckShortcutAction(command('d'),'pile'),'deckDraw');
-  assert.equal(deckShortcutAction(command('r'),'pile'),'deckShuffle');assert.equal(deckShortcutAction(command('s'),'pile'),'searchDeck');
-  assert.equal(deckShortcutAction(command('d'),'top'),'roll');assert.equal(deckShortcutAction(command('r'),'top'),'rotate');
-  assert.equal(deckShortcutAction(command('s'),'top'),null);
+  const keys=defaultShortcuts(),command=(key,shiftKey=false)=>shortcutAction(keys,{key,shiftKey});
+  assert.equal(command('q'),null);assert.equal(command('d'),null);assert.equal(command('s'),null);
+  assert.equal(deckShortcutAction(command('D',true),'pile'),'deckDraw');
+  assert.equal(deckShortcutAction(command('r'),'pile'),'deckShuffle');assert.equal(deckShortcutAction(command('S',true),'pile'),'searchDeck');
+  assert.equal(deckShortcutAction(command('D',true),'top'),'roll');assert.equal(deckShortcutAction(command('r'),'top'),'rotate');
+  assert.equal(deckShortcutAction(command('S',true),'top'),null);
 });
 test('top and pile menus expose their own actions and the search window lists cards top first',()=>{
   const {s,deck}=fixture(),keys=defaultShortcuts();

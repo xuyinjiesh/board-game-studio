@@ -32,8 +32,9 @@
 #hand-zone.drop-active:before{opacity:1;background:radial-gradient(ellipse at 50% 75%,#b7d39c44,transparent 72%)}
 #hand-zone.drop-active .hand-footer{color:#fff2b7}
 #hand-zone.drop-active .hand-name:after{content:' · 松手加入';letter-spacing:1px}
+@media(max-width:1100px){#hand-zone{bottom:72px}}
 @media(max-width:760px){
-  #hand-zone{bottom:18px;width:calc(100% - 32px);height:244px}
+  #hand-zone{bottom:60px;width:calc(100% - 32px);height:244px}
   .hand-name{left:5px;font-size:10px;letter-spacing:1px}.hand-sort{right:2px;gap:3px}.hand-sort button{font-size:10px;padding:5px 7px}
 }
 @media(max-width:420px){#hand-zone{height:188px}.hand-name{font-size:9px}.hand-footer>strong{font-size:16px}.hand-sort button{padding:4px 5px}.hand-footer{bottom:0}}
