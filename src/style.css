@@ -253,22 +253,33 @@ dialog:has(.deck-search-list){width:640px}
 #app[data-game="friday"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-label{top:50%;transform:translate(-50%,-50%) rotate(calc(-1 * var(--angle)));width:90%;font-size:17px}
 @media(max-width:600px){.fr-toolbar{padding:6px 8px;gap:4px}.fr-toolbar>div{gap:4px}.fr-toolbar button{font-size:11px;padding:6px 7px}.fr-vitals{flex-basis:100%;text-align:center;order:-1}.fr-toolbar small{display:none}}
 
-/* Tin Helm: monochrome print art, brass markers and a compact expedition bar. */
-#app[data-game="tin-helm"][data-mode] #game-controls{top:auto;bottom:12px;max-width:calc(100% - 28px)}
-#app[data-mode] .scene[data-game="tin-helm"] .th-zone{display:block;border:0;text-align:left;color:#eee5d3}
-.scene[data-game="tin-helm"] .th-zone>span{font-size:23px;letter-spacing:2px}
-.scene[data-game="tin-helm"] .th-zone>small{font-size:13px;line-height:1.6;opacity:.75}
-.th-toolbar{display:flex;flex-direction:column;gap:6px;max-width:calc(100vw - 28px);padding:10px 14px;background:#262622f5;border:1px solid #c7b78d55;border-radius:10px;color:#f1e5cb;box-shadow:0 5px 25px #0006;backdrop-filter:blur(12px)}
-.th-toolbar>div{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
-.th-toolbar button,.th-toolbar select{border:1px solid #c7b78d55;background:#ffffff08;color:inherit;border-radius:5px;padding:6px 10px;font-size:12px}
-.th-toolbar button:hover{background:#c7b78d26}.th-toolbar button:disabled{opacity:.4;cursor:default}.th-toolbar span{font-size:12px;font-variant-numeric:tabular-nums}.th-toolbar small{font-size:10px;opacity:.65}.th-toolbar option{background:#262622}
-.th-token{display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.1;color:#fff8e6;text-shadow:0 1px 2px #0009}.th-token small{font-size:10px}.th-token b{font-size:22px}.th-track-token small{display:none}.th-track-token b{font-size:12px}
-.th-select{display:block;width:100%;padding:12px;margin:12px 0 20px;border:1px solid #9f9172;border-radius:6px;background:#f7f1e5;color:#24241f;font-size:14px}
+/* Tin Helm uses the tabletop and contextual deck actions. */
+#app .scene[data-game="tin-helm"] .th-zone{text-align:left;color:#eee5d3;display:flex;align-items:baseline;gap:12px}
+.scene[data-game="tin-helm"] .th-zone>span{font-size:21px;letter-spacing:2px}
+.scene[data-game="tin-helm"] .th-zone>small{font-size:14px;letter-spacing:0;opacity:.75;margin:0}
+.deck-game-actions{border-bottom:1px solid #c6d6b857;padding-bottom:5px}
+.th-token{display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.1;color:#fff8e6;text-shadow:0 1px 2px #0009}
+.th-token small{font-size:12px}.th-token b{font-size:19px}.th-track-token small{display:none}.th-track-token b{font-size:12px}
+.scene[data-game="tin-helm"] .token-body:has(.th-token){border-radius:5px}
+.scene[data-game="tin-helm"] .token .token-body:has(.th-track-token){transform:none;box-shadow:0 2px 3px #10251c85}
+.th-opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}
+.th-opening-card{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 7px 12px;border-radius:8px;border:1px solid #d5d9cd;background:#f9f7ef;text-align:center}
+.th-opening-card:hover{background:#e9ede0;border-color:#8fa081}
+.th-opening-card img{display:block;width:min(100%,132px);aspect-ratio:160/220;object-fit:cover;border-radius:5px;background:#1a211c}
+.th-opening-card strong{font-size:14px}.th-opening-card small{font-size:11px;color:#526454}
+.th-edition-grid{margin-top:20px}.th-edition-grid .th-opening-card{justify-content:center;min-height:112px;padding:16px 8px}
+.th-opening-back{margin-bottom:8px}
+.th-saved-openings{margin-top:20px}.th-saved-openings summary{cursor:pointer;margin-bottom:8px}
+.th-marker-controls{display:grid;gap:8px;margin-top:18px}
+.th-marker-controls>div{display:grid;grid-template-columns:1fr 34px 36px 36px;align-items:center;gap:8px;font-size:14px}
+.th-marker-controls button{height:34px;border:1px solid #93a38d;border-radius:6px;background:#e5ebde}
 .th-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:15px;margin:14px 0 30px}.th-catalog article{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px}.th-catalog img{width:100%;max-width:170px;border-radius:5px}.th-catalog button{font-size:12px;padding:6px 10px}.th-catalog small{opacity:.55}
 #app[data-game="tin-helm"][data-mode="play"] .fixed-position .pile-label{display:block;top:calc(100% + 23px);left:50%;width:155%;max-width:none;transform:translateX(-50%);font-size:14px;line-height:1.5;text-align:center;color:#e0d4bd;text-shadow:0 1px 3px #000;background:none;border:0}
 #app[data-game="tin-helm"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-guide{display:block;inset:0;border:2px dashed #c7b78d55;border-radius:7px;background:#c7b78d09}
 #app[data-game="tin-helm"][data-mode="play"] .fixed-position:has(.empty-pile) .pile-label{top:50%;transform:translate(-50%,-50%);width:90%;font-size:16px}
-@media(max-width:650px){.th-toolbar{gap:4px;padding:6px 8px}.th-toolbar>div{gap:4px}.th-toolbar button,.th-toolbar select{padding:5px 7px;font-size:11px}.th-toolbar small{display:none}.th-toolbar span{font-size:10px}.th-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .th-opening-grid,.th-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 
 /* Pocket Pokémon: keep the choices close to the current encounter. */
 #app[data-game="pocket-pokemon"] #game-controls{width:min(760px,calc(100% - 226px));max-width:none}

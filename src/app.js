@@ -219,10 +219,16 @@ function renderDeckDrawTools(){
   const halfHeight=(Math.abs(Math.sin(angle))*w+Math.abs(Math.cos(angle))*h)*zoom/2;
   const x=pan.x+deck.x*zoom,y=pan.y+deck.y*zoom,r=viewport.getBoundingClientRect();
   if(x+w*zoom/2<0||x-w*zoom/2>r.width||y+halfHeight<0||y-halfHeight>r.height){tools.hidden=true;return;}
-  tools.style.left=`${Math.max(150,Math.min(r.width-150,x))}px`;
-  tools.style.top=`${Math.max(8,Math.min(r.height-52,y-halfHeight-52))}px`;
   tools.dataset.scope=currentDeckScope();tools.setAttribute('aria-label',currentDeckScope()==='pile'?'整堆操作':'顶牌操作');
-  const html=deckControlsHTML(deck,shortcuts);if(tools.innerHTML!==html)tools.innerHTML=html;
+  const actions=game()?.deckActions?.(state,deck)||[];
+  const buttons=actions.map(({action,label,value='',disabled})=>
+    `<button data-game-action="${escape(action)}" data-game-value="${escape(value)}" ${disabled?'disabled':''}>${escape(label)}</button>`).join('');
+  const html=(buttons?`<div class="deck-scope-actions deck-game-actions">${buttons}</div>`:'')+deckControlsHTML(deck,shortcuts);
+  updateRegion(tools,html);
+  const menuHalf=tools.offsetWidth/2,menuHeight=tools.offsetHeight;
+  const above=y-halfHeight-menuHeight-8,below=y+halfHeight+8;
+  tools.style.left=`${Math.max(menuHalf+8,Math.min(r.width-menuHalf-8,x))}px`;
+  tools.style.top=`${Math.max(8,Math.min(r.height-menuHeight-8,above<8?below:above))}px`;
 }
 const dieButton=d=>`<button class="public-asset" data-add-die="${escape(d.id)}"><span class="public-art dice-sample" style="--swatch:${COLORS[d.color]}">${d.skin?dieVisual({...d,value:5}):pips(5)}</span><strong>${escape(d.name)}</strong><small>${d.faces.length} 面骰 · 可投掷</small></button>`;
 const tokenButton=t=>`<button class="public-asset" data-add-token="${escape(t.kind)}"><span class="public-art token-sample ${t.image?'shared-sample':''}" style="background:${t.color}">${tokenSVG(t.kind)}</span><strong>${escape(t.name)}</strong><small>${escape(t.description)}</small></button>`;
@@ -283,9 +289,15 @@ function manageProfiles(){
 function editProfile(id){
   try{const draft=switchSetupProfile(state,id);$('#modal').close();mutate(()=>{state=draft;selected.clear();},{fitView:true});notify(`正在编辑：${state.setupProfiles.find(p=>p.id===id).name}`);}catch(error){notify(error.message);}
 }
-function chooseOpening(){
+function chooseOpening(step=''){
   openingDraft=null;
-  if(game()?.openingFormHTML&&game().hasOpeningChoice?.(state)){openModal(game().openingFormHTML(state),true);$('#modal').dataset.kind='expansion-choice';return;}
+  if(game()?.openingFormHTML&&game().hasOpeningChoice?.(state)){
+    openModal(game().openingFormHTML(state,step),true);
+    $('#modal').dataset.kind='expansion-choice';
+    $('#modal').scrollTop=0;
+    $('#modal-content h2[tabindex]')?.focus({preventScroll:true});
+    return;
+  }
   if(game()?.expansionChoiceHTML){openModal(game().expansionChoiceHTML(saveEditorDraft(state)),true);$('#modal').dataset.kind='expansion-choice';syncExpansionChoices();return;}
   openModal(`<h2>${escape(game()?.openingTitle||'选择角色开局')}</h2><p class="modal-lead">${escape(game()?.openingDescription||'加载所选方案，再独立洗牌、发初始牌。当前进度可撤销恢复。')}</p>${openingChoicesHTML(saveEditorDraft(state),{cardImage:game()?.cardImage})}`,['iron-helm','mage-knight'].includes(state.gameId));
   $('#modal').dataset.kind='opening-choice';
@@ -585,6 +597,11 @@ function storeShortcuts(next){
 
 function inspect(){
   const o=primary();if(!o)return;
+  if(game()?.singleFaceCard?.(o)){
+    const {w,h}=dimensions(state,o);
+    openModal(`<h2>${escape(objectName(o))}</h2><div class="large-card" style="--card-ratio:${w/h}">${cardArt(o.assetId,true)}</div>`,w>h);
+    return;
+  }
   if(o.type==='card'||o.type==='deck'&&o.cards.length){
     const {w,h}=dimensions(state,o);
     openModal(`<span class="section-eyebrow">${escape(objectName(o))}</span><h2>${o.faceUp?'卡牌正面':'卡牌背面'}</h2><div class="large-card" style="--card-ratio:${w/h}">${cardArt(o.type==='deck'?o.cards.at(-1):o.assetId,o.faceUp)}</div><button class="primary-button" data-action="inspect-flip">⤾ 查看另一面</button>${state.mode==='edit'?'<button class="full-width quiet" data-action="properties">编辑卡牌属性 ↗</button>':''}`,w>h);
@@ -670,8 +687,13 @@ document.addEventListener('click',e=>{
   if(b.dataset.searchDraw!==undefined){const deck=state.objects.find(o=>o.id===$('#modal').dataset.deckId);if(deck)draw(undefined,deck,Number(b.dataset.searchDraw));return;}
   if(b.dataset.editProfile){editProfile(b.dataset.editProfile);return;}
   if(b.dataset.startProfile){beginOpening(b.dataset.startProfile);return;}
+  if(b.dataset.openingStep!==undefined&&$('#modal').dataset.kind==='expansion-choice'){chooseOpening(b.dataset.openingStep);return;}
   if(b.dataset.orderIndex!==undefined){moveDeckCard(Number(b.dataset.orderIndex),Number(b.dataset.orderStep));return;}
-  if(b.dataset.gameAction){try{gameAction(b.dataset.gameAction,b.dataset.gameValue||'');}catch(error){gameError(error);}return;}
+  if(b.dataset.gameAction){
+    if(b.closest('#deck-draw-tools'))closeDeckMenu();
+    try{gameAction(b.dataset.gameAction,b.dataset.gameValue||'');}catch(error){gameError(error);}
+    return;
+  }
   if(b.dataset.action){try{const result=actions[b.dataset.action]?.();if(result?.then){b.disabled=true;result.catch(error=>notify(error.message)).finally(()=>b.disabled=false);}}catch(error){notify(error.message);}}
   else if(b.dataset.library==='game'){tab=gameTab;renderLibrary();}
   else if(b.dataset.publicFilter){publicFilter=b.dataset.publicFilter;renderLibrary();}
@@ -689,7 +711,7 @@ document.addEventListener('submit',e=>{
   if(form.hasAttribute('data-configure-opening')){
     e.preventDefault();
     if(game()?.hasOpeningChoice?.(state)&&game()?.configureOpening){
-      try{openingDraft=game().configureOpening(state,new FormData(form));beginOpening();}catch(error){gameError(error);}
+      try{openingDraft=game().configureOpening(state,new FormData(form,e.submitter));beginOpening();}catch(error){gameError(error);}
     }
     return;
   }
@@ -941,7 +963,18 @@ viewport.addEventListener('wheel',e=>{
     }
   }
 },{passive:false});
-viewport.addEventListener('contextmenu',e=>{const node=e.target.closest('.table-object');if(!node)return;e.preventDefault();if(drag?.kind==='deck-menu')return;if(drag)endDrag({pointerId:drag.pointerId},true);const o=state.objects.find(x=>x.id===node.dataset.id);if(!o)return;select(o);if(o.type==='deck'&&state.mode==='play'&&currentDeckScope()==='pile')renderDeckDrawTools();else if(o.type==='card'||o.type==='deck'&&currentDeckScope()==='top'&&o.cards.length)inspect();else properties();});
+viewport.addEventListener('contextmenu',e=>{
+  const node=e.target.closest('.table-object');if(!node)return;
+  e.preventDefault();if(drag?.kind==='deck-menu')return;
+  if(drag)endDrag({pointerId:drag.pointerId},true);
+  const o=state.objects.find(x=>x.id===node.dataset.id);if(!o)return;
+  const deckActions=o.type==='deck'&&state.mode==='play'&&!o.locked&&game()?.deckActions?.(state,o)?.length;
+  if(deckActions)deckMenuId=o.id;
+  select(o);
+  if(o.type==='deck'&&state.mode==='play'&&currentDeckScope()==='pile')renderDeckDrawTools();
+  else if(game()?.singleFaceCard?.(o)||o.type==='card'||o.type==='deck'&&currentDeckScope()==='top'&&o.cards.length)inspect();
+  else properties();
+});
 viewport.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
 document.addEventListener('keydown',e=>{
   if($('#app').hidden||e.defaultPrevented||e.isComposing)return;

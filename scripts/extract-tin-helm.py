@@ -39,12 +39,13 @@ labels = dict(hero='种族／职业', dungeon='地城', enemy='敌人', loot='�
 def add(code, name, group, p, r, c, back=None, grid=4, **data):
     front = crop(p,r,c,code,grid)
     rear = crop(*back,code+'-back',grid) if back else None
-    assets.append(dict(id='th-'+code, name=name, type='board' if group=='track' else 'card',
+    assets.append(dict(id='th-'+code, name=name, type='board' if group in ('track','reference') else 'card',
         group=group, groupLabel=labels[group], width=160, height=220,
         front=front, **({'back':rear} if rear else {}), sourcePage=p, sourceRow=r, sourceColumn=c, **data))
 
-for c,(code,name) in enumerate([('altar','祭坛 / 营地'),('grove','蘑菇林 / 迷宫'),('shrine','圣所 / 猪面人')]):
-    add('ref-'+code,name,'reference',1,0,c,(2,0,2-c),3)
+for c,(code,name,reverse) in enumerate([('altar','祭坛','营地'),('grove','蘑菇林','迷宫'),('shrine','圣所','猪面人')]):
+    add('ref-'+code,name,'reference',1,0,c,grid=3)
+    add('ref-'+code+'-back',reverse,'reference',2,0,2-c,grid=3)
 
 heroes=[('merfolk','鱼人','parson','牧师',1,1,0,7,8,1,4,3,[3,5,7],['mace','scroll']),
  ('human','人类','alchemist','炼金术师',1,1,1,9,7,0,3,4,[2,4,6],['books','potion']),
@@ -78,7 +79,9 @@ rooms=[('catacombs','地下墓穴'),('chasm','裂谷'),('clearing','空地'),('c
 for i,(code,name) in enumerate(rooms):
     r,c=divmod(i,4)
     add('room-'+code,name,'dungeon',7,r,c,(8,r,3-c))
-for code,name,p,r,c,bp,br,bc in [('abyss','深渊',9,0,3,10,0,0),('tunnel','隧道',9,1,0,10,1,3)]:
+for code,name,p,r,c,bp,br,bc in [
+ ('abyss','深渊',9,0,3,10,0,0),('tunnel','隧道',9,1,0,10,1,3),
+ ('grotto','岩洞',7,3,0,8,3,3),('lost-tomb','失落陵墓',7,3,1,8,3,2)]:
     add('room-'+code,name,'dungeon',p,r,c,(bp,br,bc),bonus=True)
 
 for code,name,other,p,r,c,bp,br,bc in [
