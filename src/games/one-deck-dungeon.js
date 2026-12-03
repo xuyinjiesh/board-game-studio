@@ -7,11 +7,12 @@ import {addDungeonMarkerSupplies,setDungeonMarkerCount} from './one-deck-dungeon
 
 const id='one-deck-dungeon',title='迷你地下城',subtitle='ONE DECK DUNGEON';
 const editions={base:'基础版',forest:'暗影森林',promo:'推广卡'};
-const deckNames={matching:'对应牌库',mixed:'混合牌库'};
+const openingDeckNames={base:'基础版牌库',forest:'暗影森林牌库',mixed:'混合牌库'};
 const byGroup=group=>oneDeckDungeonAssets.filter(a=>a.group===group);
 const heroes=()=>byGroup('hero'),dungeons=()=>byGroup('dungeon');
 const known=id=>oneDeckDungeonAssets.find(a=>a.id===id);
 const deckEditionFor=dungeon=>dungeon.setId==='promo'?'base':dungeon.setId;
+const matchesDeck=(dungeon,deck)=>dungeon?.group==='dungeon'&&(deck==='mixed'||deckEditionFor(dungeon)===deck);
 const defaults={dungeon:'odd-base-dungeon-dragons-cave',hero:'odd-base-hero-warrior',deck:'matching'};
 const meta={players:'1 人',duration:'30–45 分钟',description:'推开未知的门，用骰子战胜怪物与陷阱。把遭遇变成战利品，深入三层并挑战首领。',rules:'单人冒险，支持基础版、《暗影森林》和混合牌库。拖动回合参考牌露出楼层，拖动原版标记记录状态。右键牌堆可辅助处理回合、房门和回收。'};
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,7 +20,7 @@ const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 function options(raw={}){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('开局配置无效。');
   const choice={dungeon:raw.dungeon??defaults.dungeon,hero:raw.hero??defaults.hero,deck:raw.deck??defaults.deck};
-  if(typeof choice.deck!=='string'||!Object.hasOwn(deckNames,choice.deck))throw new Error('请选择有效的遭遇牌库。');
+  if(choice.deck!=='matching'&&choice.deck!=='mixed')throw new Error('请选择有效的遭遇牌库。');
   if(known(choice.dungeon)?.group!=='dungeon'||known(choice.hero)?.group!=='hero')throw new Error('请选择有效的地城与英雄。');
   return choice;
 }
@@ -91,26 +92,35 @@ export function createOneDeckDungeonSession(random=Math.random,raw={}){
 }
 
 const stock=s=>s.mode==='play'&&!s.setup&&!s.setupProfiles;
-const openingSteps=['地城','遭遇牌库','英雄'];
+const openingSteps=['遭遇牌库','地城','英雄'];
+const pick=(choices,random)=>choices[Math.floor(random()*choices.length)];
 function openingCard(name,note,images,attrs){
+  const art=images.length
+    ?`<span class="odd-opening-art">${images.map(src=>`<img src="${e(src)}" alt="" draggable="false">`).join('')}</span>`
+    :'<span class="odd-opening-art odd-opening-art--random" aria-hidden="true">?</span>';
   return `<button class="odd-opening-card" ${attrs}>
-    <span class="odd-opening-art">${images.map(src=>`<img src="${e(src)}" alt="" draggable="false">`).join('')}</span>
+    ${art}
     <strong>${e(name)}</strong><small>${e(note)}</small>
   </button>`;
 }
+const randomCard=(name,note,attrs)=>openingCard(name,note,[],attrs);
 
-function openingFormHTML(_s,step=''){
-  const [dungeonId,deck]=step.split(':');
-  const dungeon=known(dungeonId);
-  const selected=[];
-  if(dungeon?.group==='dungeon'){
+function openingFormHTML(_s,step='',random=Math.random){
+  const [deckStep,dungeonStep]=step.split(':');
+  const deck=deckStep==='random'?pick(Object.keys(openingDeckNames),random):deckStep;
+  const hasDeck=Object.hasOwn(openingDeckNames,deck);
+  const eligible=dungeons().filter(a=>matchesDeck(a,deck));
+  const dungeon=dungeonStep==='random'&&eligible.length?pick(eligible,random):eligible.find(a=>a.id===dungeonStep);
+  const prefix=hasDeck?[deck]:[],selected=hasDeck?[openingDeckNames[deck]]:[];
+  if(dungeon){
+    prefix.push(dungeon.id);
     selected.push(dungeon.name);
-    if(Object.hasOwn(deckNames,deck))selected.push(deckNames[deck]);
   }
-  const index=selected.length,prefix=[dungeonId,deck].slice(0,index);
+  const index=selected.length;
   const stepButton=path=>`type="button" data-opening-step="${e(path.join(':'))}"`;
   const advance=value=>stepButton([...prefix,value]);
   const cardChoice=a=>openingCard(a.name,editions[a.setId],[a.front],advance(a.id));
+  const submitHero=value=>`type="submit" name="hero" value="${e(value)}"`;
   const grid=(layout,cards)=>`<div class="odd-opening-grid odd-opening-grid--${layout}">${cards.join('')}</div>`;
   const progress=openingSteps.map((label,i)=>{
     if(i<index)return `<li><button ${stepButton(prefix.slice(0,i))} aria-label="重选${label}：${e(selected[i])}"><small>${label}</small><strong>${e(selected[i])}</strong></button></li>`;
@@ -121,21 +131,27 @@ function openingFormHTML(_s,step=''){
     <h2 class="odd-opening-title" tabindex="-1">${heading}</h2>
     <p class="modal-lead odd-opening-lead">${note}</p>${content}`;
 
-  if(index===0)return page('选择地城','点击一张地城牌，决定这次的探险地点。',grid('dungeons',dungeons().map(cardChoice)));
-  if(index===1){
-    const edition=deckEditionFor(dungeon);
+  if(index===0){
     const cover=setId=>byGroup('encounter').find(a=>a.setId===setId&&a.mixed).front;
-    return page('选择遭遇牌库','两种牌库都包含 44 张牌。',grid('decks',[
-      openingCard(deckNames.matching,`${editions[edition]} · 完整 44 张`,[cover(edition)],advance('matching')),
-      openingCard(deckNames.mixed,'基础版 22 张 + 暗影森林 22 张',[cover('base'),cover('forest')],advance('mixed'))
+    return page('选择遭遇牌库','三种牌库都包含 44 张牌。',grid('decks',[
+      ...['base','forest'].map(setId=>openingCard(openingDeckNames[setId],'完整 44 张',[cover(setId)],advance(setId))),
+      openingCard(openingDeckNames.mixed,'基础版 22 张 + 暗影森林 22 张',[cover('base'),cover('forest')],advance('mixed')),
+      randomCard('随机牌库','从三种牌库中抽选',advance('random'))
     ]));
   }
-  const cards=heroes().map(a=>openingCard(a.name,editions[a.setId],[a.front],`type="submit" name="hero" value="${e(a.id)}"`));
-  const fields=['dungeon','deck'].map((name,i)=>`<input type="hidden" name="${name}" value="${e(prefix[i])}">`).join('');
+  if(index===1)return page('选择地城',deck==='mixed'?'混合牌库可搭配任一地城。':'这里列出与所选牌库搭配的地城。',grid('dungeons',[
+    ...eligible.map(cardChoice),randomCard('随机地城','从当前地城中抽选',advance('random'))
+  ]));
+  const cards=heroes().map(a=>openingCard(a.name,editions[a.setId],[a.front],submitHero(a.id)));
+  cards.push(randomCard('随机英雄','从所有英雄中抽选',submitHero('random')));
+  const fields=['deck','dungeon'].map((name,i)=>`<input type="hidden" name="${name}" value="${e(prefix[i])}">`).join('');
   return page('选择英雄','选定英雄后开始单人探险。',`<form data-configure-opening>${fields}${grid('heroes',cards)}</form>`);
 }
-function configureOpening(s,form){
-  const chosen=options({dungeon:form.get('dungeon'),hero:form.get('hero'),deck:form.get('deck')});
+function configureOpening(s,form,random=Math.random){
+  const dungeon=form.get('dungeon'),hero=form.get('hero'),deck=form.get('deck');
+  const singleEdition=deck==='base'||deck==='forest';
+  if(singleEdition&&!matchesDeck(known(dungeon),deck))throw new Error('请选择与遭遇牌库搭配的地城。');
+  const chosen=options({dungeon,hero:hero==='random'?pick(heroes(),random).id:hero,deck:singleEdition?'matching':deck});
   const {initialSetup}=createOneDeckDungeonSession(()=>.5,chosen);
   // Keep the current project ID, user settings, imported materials and history.
   const present=new Set(s.assets.map(a=>a.id));
@@ -185,7 +201,7 @@ function act(s,action,value,selected){
 }
 
 const rules=[
-  ['开局','选择地城、遭遇牌库和英雄。起始等级为 1，持有 1 瓶药剂。从楼梯旁取回合参考牌，拖到地城牌下半部，盖住第二、三层。森林或混编时，从备用药剂选一张放到初始药剂位。地城开场效果按牌面结算。'],
+  ['开局','依次选择遭遇牌库、地城和英雄，每一步都可以随机抽选。起始等级为 1，持有 1 瓶药剂。从楼梯旁取回合参考牌，拖到地城牌下半部，盖住第二、三层。森林或混编时，从备用药剂选一张放到初始药剂位。地城开场效果按牌面结算。'],
   ['时间与房门','每回合开始花费 2 时间，再探索补足门位，或进入一扇门。揭开新门后可逃离并保留开门状态；再次进入已开启的门不能逃离。不能在牌库无牌或门位已满时探索。'],
   ['遭遇','查看当前及之前所有楼层的挑战框。怪物战通常投掷三个属性；陷阱先选一种破解方式、支付其时间、再投指定属性。把骰子拖近挑战框时会预览落点，松手即可对齐。按住 Alt 可临时跳过挑战框吸附。护甲框、技能和剩余伤害 / 时间按牌面结算。'],
   ['战利品','把当前遭遇拖到英雄左侧叠为物品、下方叠为技能，或拖到等级牌右侧叠为经验、下方叠为药剂。也可以用「收纳战利品」。按等级牌核对容量；支付的经验移至已用经验，再确认晋级。已获得或已支付的牌不参与重洗。'],

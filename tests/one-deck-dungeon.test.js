@@ -54,13 +54,57 @@ test('bundled components resolve and both editions contain 44 distinct cards wit
   await Promise.all([...urls].map(url=>access(new URL(`../public${url}`,import.meta.url))));
 });
 
+test('opening chooses the deck first and shows only compatible dungeon cards',()=>{
+  const waiting=createPlaySession(fresh(),'example:one-deck-dungeon');
+  const page=step=>oneDeckDungeon.openingFormHTML(waiting,step);
+  assert.match(page(''),/aria-current="step"><span>遭遇牌库/);
+  for(const deck of ['base','forest','mixed','random']){
+    assert.ok(page('').includes(`data-opening-step="${deck}"`));
+  }
+  assert.match(page('base'),/凤凰之巢/);
+  assert.doesNotMatch(page('base'),/data-opening-step="base:odd-forest-dungeon-/);
+  assert.match(page('forest'),/aria-current="step"><span>地城/);
+  assert.match(page('forest'),/data-opening-step="forest:odd-forest-dungeon-/);
+  assert.doesNotMatch(page('forest'),/data-opening-step="forest:odd-(base|promo)-dungeon-/);
+  assert.match(page('mixed'),/data-opening-step="mixed:odd-base-dungeon-/);
+  assert.match(page('mixed'),/data-opening-step="mixed:odd-forest-dungeon-/);
+  assert.match(page(`base:${forest.dungeon}`),/aria-current="step"><span>地城/);
+  assert.throws(()=>oneDeckDungeon.configureOpening(waiting,new URLSearchParams({...forest,deck:'base'})),/搭配的地城/);
+});
+
+test('every random opening choice resolves once and can start a compatible game',()=>{
+  const waiting=createPlaySession(fresh(),'example:one-deck-dungeon');
+  const page=(step,random)=>oneDeckDungeon.openingFormHTML(waiting,step,random);
+  const noDraw=()=>assert.fail('A confirmed choice should not be drawn again');
+  assert.match(page('',noDraw),/随机牌库/);
+  const dungeonPage=page('random',()=>.5);
+  assert.match(dungeonPage,/重选遭遇牌库：暗影森林牌库/);
+  assert.match(dungeonPage,/data-opening-step="forest:random"/);
+  const heroPage=page('forest:random',()=>.99);
+  const dungeon=heroPage.match(/name="dungeon" value="(odd-forest-dungeon-[^"]+)"/)?.[1];
+  assert.ok(dungeon);
+  assert.match(heroPage,/aria-current="step"><span>英雄/);
+  assert.match(heroPage,/data-opening-step="forest" aria-label="重选地城/);
+  assert.match(heroPage,/type="submit" name="hero" value="random"/);
+  assert.match(page(`forest:${dungeon}`,noDraw),/aria-current="step"><span>英雄/);
+
+  const form=new URLSearchParams({deck:'forest',dungeon,hero:'random'});
+  const setup=oneDeckDungeon.configureOpening(waiting,form,()=>0);
+  const started=startOpening(setup,undefined,seeded(2));
+  assert.deepEqual(started.oddOptions,{deck:'matching',dungeon,hero:'odd-base-hero-rogue'});
+  assert.equal(p(started,'dungeon').oddDungeon,dungeon);
+  assert.deepEqual(p(started,'hero-1').cards,['odd-base-hero-rogue']);
+  assert.equal(p(started,'draw').cards.length,44);
+  assert.ok(p(started,'draw').cards.every(id=>started.assets.find(a=>a.id===id).setId==='forest'));
+});
+
 test('the built-in opening ends with the solo hero card and preserves the project and settings',async()=>{
   const game=await loadGame('one-deck-dungeon');assert.equal(game,oneDeckDungeon);
   const source=fresh(),waiting=createPlaySession(source,'example:one-deck-dungeon');
   assert.equal(waiting.awaitingOpening,true);assert.equal(waiting.objects.length,0);
   const form=new FormData();
   for(const [key,v] of Object.entries({...forest,deck:'mixed'}))form.set(key,v);
-  const heroes=game.openingFormHTML(waiting,`${forest.dungeon}:mixed`);
+  const heroes=game.openingFormHTML(waiting,`mixed:${forest.dungeon}`);
   assert.match(heroes,/type="submit" name="hero" value="odd-forest-hero-hunter"/);
   assert.doesNotMatch(heroes,/队友|partner/);
   const setup=game.configureOpening(waiting,form),s=startOpening(setup,undefined,seeded(2));
