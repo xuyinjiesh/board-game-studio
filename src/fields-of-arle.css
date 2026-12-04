@@ -1,30 +1,35 @@
-#app[data-game="fields-of-arle"][data-mode="play"] #game-controls { top: 20px; max-width: calc(100% - 320px); }
-.arle-toolbar {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
-  padding: 6px 9px; border: 1px solid #cbc39173; border-radius: 9px; background: #263f32f5;
-  color: #f8f3d9; box-shadow: 0 3px 14px #142b1f60; font-size: 12px;
+#app[data-game="fields-of-arle"][data-mode="play"] #game-controls { top: auto; bottom: 16px; max-width: calc(100% - 24px); }
+#app[data-game="fields-of-arle"][data-mode="play"] ~ #toast { bottom: 68px; }
+#app[data-game="fields-of-arle"][data-mode="play"] .arle-resource-zone {
+  display: block; padding: 8px 16px; text-align: left; color: #fff0c5;
+  background: #223d30; border: 1px solid #8a9e71; border-radius: 12px;
 }
-.arle-toolbar button { min-height: 32px; padding: 5px 9px; border-radius: 5px; border: 1px solid #e2d69d4d; }
-.arle-toolbar button:hover:not(:disabled) { color: #fff; background: #c5af6238; }
+.scene[data-game="fields-of-arle"] .arle-resource-pool { background: #3b432c; border-color: #a99a63; }
+.arle-resource-zone > span { font-size: 21px; font-weight: 650; letter-spacing: 1px; }
+.arle-toolbar {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px;
+  color: #f8f3d9; font-size: 13px;
+}
+.arle-toolbar button {
+  min-height: 42px; min-width: 92px; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbc39173;
+  background: #263f32f5; box-shadow: 0 3px 12px #142b1f60;
+}
+.arle-toolbar button:is(:hover,:focus-visible) { color: #fff; background: #3b553f; }
 .arle-toolbar .arle-primary { background: #e5c46f; color: #382c19; font-weight: 650; }
-.arle-toolbar .arle-primary:hover:not(:disabled) { background: #f2d799; color: #382c19; }
-.arle-progress { display: grid; gap: 1px; margin-right: 6px; line-height: 1.3; white-space: nowrap; }
-.arle-progress small { color: #e5dcb6; }
+.arle-toolbar .arle-primary:is(:hover,:focus-visible) { background: #f2d799; color: #382c19; }
 .arle-player { white-space: nowrap; color: #9c2f2a; font-weight: 700; }
 .arle-player.yellow { color: #795500; }
-.arle-toolbar .arle-player { color: #ffb5a5; }
-.arle-toolbar .arle-player.yellow { color: #ffe09b; }
 .arle-section { margin-top: 15px; }
 .arle-section h3,.arle-section h4 { margin: 0 0 7px; font-size: 14px; }
 .arle-section h4 { margin-top: 14px; }
 .arle-section .subtle-note { margin: 0 0 7px; }
 .arle-action-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .arle-links,.arle-footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.arle-action-list button,.arle-footer button,.arle-links a,.arle-inventory button,.arle-track button,.arle-alt,.arle-supply button {
+.arle-action-list button,.arle-footer button,.arle-links :is(a,button),.arle-inventory button,.arle-track button,.arle-supply button {
   padding: 7px 9px; min-height: 34px; border: 1px solid #9a936780; border-radius: 6px;
   background: #e8e9d5; color: #33432e; font-size: 12px;
 }
-.arle-action-list button:hover:not(:disabled),.arle-footer button:hover:not(:disabled),.arle-links a:hover,.arle-inventory button:hover:not(:disabled),.arle-track button:hover:not(:disabled),.arle-supply button:hover:not(:disabled) { background: #d6dbb8; color: #2d412b; }
+.arle-action-list button:hover:not(:disabled),.arle-footer button:hover:not(:disabled),.arle-links :is(a,button):hover,.arle-inventory button:hover:not(:disabled),.arle-track button:hover:not(:disabled),.arle-supply button:hover:not(:disabled) { background: #d6dbb8; color: #2d412b; }
 .arle-footer .arle-primary { background: #405b3e; color: #fff7df; margin-left: auto; }
 .arle-inventory { margin: 15px 0 0; padding-left: 22px; }
 .arle-inventory li { padding: 9px 0; border-bottom: 1px solid #a4a58c51; }
@@ -45,22 +50,21 @@
 .arle-score input { width: 100%; min-width: 50px; max-width: 100px; min-height: 33px; padding: 4px; border: 1px solid #a4a58c88; border-radius: 5px; background: #fffdf1; color: #26372b; }
 .arle-mark { color: #fff8e7; font-family: system-ui,sans-serif; font-size: 13px; font-weight: 800; line-height: 1; text-shadow: 0 1px 2px #31231f; }
 .arle-good-mark { font-size: 9px; letter-spacing: -.5px; white-space: nowrap; }
+.arle-tool-mark { font-size: 11px; }
 .arle-seat-mark { font-size: 22px; }
 .arle-worker { fill: var(--object-color); stroke: #fff8d5; stroke-width: 1.2; }
-.scene[data-game="fields-of-arle"] .token-body:has(.arle-worker) { background: none; border: 0; box-shadow: none; overflow: visible; }
-.scene[data-game="fields-of-arle"] .token-body:has(.arle-worker) svg { width: 100%; height: 100%; filter: drop-shadow(1px 2px 2px #342219); }
-.scene[data-game="fields-of-arle"] .table-object .token-body:has(.arle-mark) { border: 1px solid #f8e6c1; box-shadow: 0 1px 3px #302216b0; }
+.scene[data-game="fields-of-arle"] .token .token-body:has(.arle-worker) { background: none; border: 0; box-shadow: none; overflow: visible; }
+.scene[data-game="fields-of-arle"] .token-body:has(.arle-worker) svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 1px #342219); }
+.scene[data-game="fields-of-arle"] .token .token-body:has(.arle-mark) { border: 1px solid #f8e6c1; box-shadow: 0 1px 2px #302216b0; }
+#app[data-game="fields-of-arle"][data-mode="play"] .token .token-body,
+#app[data-game="fields-of-arle"][data-mode="play"] .card :is(.card-lift,.card-shadow) { transform: none; }
+#app[data-game="fields-of-arle"][data-mode="play"] .card .card-shadow { inset: 0; box-shadow: 0 2px 3px #09181280; }
+#app[data-game="fields-of-arle"][data-mode="play"] :is(.card,.token):is(.selected,:focus-visible):not(.dragging) { outline: 2px solid #ffdf85; outline-offset: 2px; border-radius: 3px; }
 .scene[data-game="fields-of-arle"] :is(.card-side,.card-shadow,.deck-top,.deck-layer) { border-radius: 3px; }
 .scene[data-game="fields-of-arle"] :is([data-asset-group="animal"],[data-asset-group="fuel"]) :is(.card-shadow,.card-side:after) { display: none; }
 .scene[data-game="fields-of-arle"] :is([data-asset-group="animal"],[data-asset-group="fuel"]) .card-side { background: transparent; border: 0; box-shadow: none; filter: drop-shadow(0 1px 2px #241c13a8); }
-@media(max-width: 700px) {
-  #app[data-game="fields-of-arle"][data-mode="play"] #game-controls { top: 64px; max-width: calc(100% - 20px); }
-  .arle-toolbar { padding: 4px 6px; gap: 4px; }
-  .arle-toolbar button { padding: 4px 6px; }
-}
 @media(max-width: 470px) {
   .arle-columns,.arle-supply { grid-template-columns: 1fr; gap: 2px; }
-  .arle-progress { font-size: 10px; }
 }
 @media(prefers-color-scheme: dark) {
   :root:not([data-color-mode="light"]) #modal .arle-player { color: #faae9c; }

@@ -17,13 +17,13 @@
 
 | 游戏 | 支持内容 |
 | --- | --- |
-| 果丛 / Grove | 游戏素材、随机开局、收获骰与特殊标记、规则阅读和基础分数统计 |
+| 果丛 / Grove | 随机九张开局、双食谱挑战、收获骰与特殊标记、规则阅读和计分辅助 |
 | 无限都市 / Sprawlopolis | 汉化基础版与六种可选扩展、单人自由桌面、随机开局、卡牌对齐、手动计分表 |
 | [女王的老鼠巡逻队 / The Queen’s Mouse Patrol](docs/games/mouse-patrol.md) | 12 张森林地区牌任选 9 张、三色骰与方块、3×3 铺牌、巡逻条件校验、牺牲改点与胜利判定 |
 | [九卡伯爵 / Count of Nine](docs/games/count-of-nine.md) | 九张中文双面牌、五种目标建筑、单人两局赛制、建造与拆迁校验、牌堆轮转和累计计分 |
 | 铁盔 / Iron Helm | 基础版与可选扩展、冒险和地城牌组选择、多角色开局及规则阅读 |
 | [魔法骑士 / Mage Knight](docs/games/mage-knight.md) | 基础版单人征服、四英雄、随机楔形地图、三昼三夜、虚拟玩家和供应列；中文牌图本地导入，移动与战斗手动结算 |
-| [阿勒农场 / Fields of Arle](docs/games/fields-of-arle.md) | 中文基础版、单人或同桌双人、浅绿与深绿建筑开局；辅助派工、季末盘点和计分表，行动效果手动结算 |
+| [阿勒农场 / Fields of Arle](docs/games/fields-of-arle.md) | 中文单人基础版、浅绿与深绿建筑开局；辅助派工与季末盘点，自动计算桌面得分 |
 | [王国兴亡录 / Kingdom Legacy: Feudal Kingdom](docs/games/kingdom-legacy.md) | 单人自由桌面，玩家自行抽牌、翻面、旋转、弃牌、洗牌和发现，支持资源标记与战役记录 |
 | 口袋骑士 / Pocket Paladin | 双面地图、红紫骑士开局、敌人与盟友组件、水晶转盘和规则阅读 |
 | 为了北境森林 / For Northwood! | 65 张双面牌、入门与完整随机开局、独立手牌区、卡牌按边对齐、规则阅读 |

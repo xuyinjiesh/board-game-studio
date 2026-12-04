@@ -345,3 +345,52 @@ dialog:has(.deck-search-list){width:640px}
 .large-card{overflow:visible;box-shadow:none;border-radius:0}
 .large-card-art{position:absolute;left:50%;top:50%;overflow:hidden;border-radius:10px;box-shadow:4px 8px 15px #29361f30}
 .large-card-art>img{display:block;width:100%;height:100%;object-fit:contain}
+
+.grove-token-art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.grove-token-back{background:#d5b589;mask:var(--grove-token-mask) center/contain no-repeat}
+.token-preview:has(.grove-token-art),.token-sample:has(.grove-token-art){
+  padding:0;border:0;background:transparent!important;box-shadow:none
+}
+#app .scene[data-game="grove"] .token .token-body:has(.grove-token-art){
+  border:0;border-radius:0;background:transparent;transform:none;box-shadow:none;
+  filter:drop-shadow(0 2px 2px #112518c0)
+}
+#app[data-game="grove"] #game-controls{top:auto;bottom:16px;max-width:calc(100% - 24px)}
+#app[data-game="grove"][data-mode="play"] .scene .deck.fixed-position.locked .pile-label{
+  display:block;top:calc(100% + 14px);left:50%;transform:translateX(-50%);white-space:nowrap;
+  color:#e8ebce;font-size:14px;text-shadow:0 1px 3px #182a1d
+}
+.grove-challenge-button{
+  display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid #c4d0b057;
+  border-radius:7px;background:#243a2f;color:#fff6d8;font-size:13px;white-space:nowrap
+}
+.grove-challenge-button:hover{background:#344f3d;color:#fff6d8}
+.grove-challenge-button>span{color:#d6e2c2;font-size:12px}
+.grove-opening{display:grid;gap:12px;margin-top:18px}
+.grove-opening label{
+  display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #d7dfcb;border-radius:9px;
+  background:#f3f6ec;cursor:pointer
+}
+.grove-opening label:has(input:checked){border-color:#899d72;background:#e9f0de}
+.grove-opening input{margin-top:2px;accent-color:#4a6540}
+.grove-opening strong,.grove-opening small{display:block}
+.grove-opening small{margin-top:4px;line-height:1.5;color:#4e6247}
+.grove-score{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin:14px 0}
+.grove-score>strong{font-size:24px;font-variant-numeric:tabular-nums}
+.grove-score>span{font-size:13px;color:#4e6247}
+.grove-recipes{display:grid;gap:10px}
+.grove-recipes article{
+  display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:14px;
+  padding:10px;border:1px solid #d7dfcb;border-radius:9px;background:#f3f6ec
+}
+.grove-recipes img{display:block;width:100%;border-radius:4px;border:1px solid #d7dfcb}
+.grove-recipes h3{font-size:15px}
+.grove-recipes p{margin-top:5px;font-size:12px;line-height:1.5;color:#4e6247}
+.grove-recipes .grove-recipe-result{font-weight:600}
+.grove-recipes button{margin-top:8px;padding:6px 8px;border:1px solid #a7ba94;border-radius:5px;font-size:12px}
+.grove-recipes button[aria-pressed="true"]{background:#dcebd0;color:#2c5026}
+.grove-recipes button[aria-pressed="true"]::before{content:"✓ "}
+@media (max-width:580px){
+  #app[data-game="grove"] #game-controls{bottom:58px}
+  .grove-recipes article{grid-template-columns:74px minmax(0,1fr);gap:10px}
+}

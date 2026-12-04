@@ -95,7 +95,9 @@ test('invalid project rules, opening and asset references are rejected',()=>{
 test('gallery play starts from the published opening with an independent progress identity',()=>{
   const source=createProject('grove','果丛'),before=structuredClone(source);
   source.objects[0].x=999;
-  const first=createPlaySession(source,'example:grove'),second=createPlaySession(source,'example:grove');
+  const firstChoice=createPlaySession(source,'example:grove'),secondChoice=createPlaySession(source,'example:grove');
+  assert.equal(firstChoice.awaitingOpening,true);assert.deepEqual(firstChoice.objects,[]);
+  const first=startOpening(firstChoice),second=startOpening(secondChoice);
   assert.equal(first.mode,'play');assert.equal(first.playOriginKey,'example:grove');
   assert.notEqual(first.projectId,source.projectId);assert.notEqual(first.projectId,second.projectId);
   const positions=session=>session.objects.map(o=>JSON.stringify([o.type,o.x,o.y])).sort();

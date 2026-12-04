@@ -21,13 +21,13 @@ README 介绍整体功能；详细操作、内部实现、游戏专用行为与�
 
 - [星期五 / Friday](games/friday.md)：四档难度、危险二选一、衰老重洗、三轮阶段与海盗决战辅助。
 
-- [果丛 / Grove](games/grove.md)：默认开局、计分边界与果树格点。
+- [果丛 / Grove](games/grove.md)：默认开局、食谱挑战、计分边界与果树格点。
 - [无限都市 / Sprawlopolis](games/sprawlopolis.md)：基础版与六种可选扩展、单人自由桌面、随机开局和手动记分。
 - [女王的老鼠巡逻队 / The Queen’s Mouse Patrol](games/mouse-patrol.md)：地区选牌、巡逻队部署、条件校验和骰子改点。
 - [九卡伯爵 / Count of Nine](games/count-of-nine.md)：九张中文双面牌、选定目标、建造与拆迁、两局赛制。
 - [铁盔 / Iron Helm](games/iron-helm.md)：基础版、扩展组合、角色开局与素材提取。
 - [魔法骑士 / Mage Knight](games/mage-knight.md)：基础版单人征服、四英雄、楔形布图、昼夜与虚拟玩家、城市和本地汉化素材。
-- [阿勒农场 / Fields of Arle](games/fields-of-arle.md)：同桌单／双人开局、派工与跨季、手动盘点、计分和中文素材来源。
+- [阿勒农场 / Fields of Arle](games/fields-of-arle.md)：单人开局、派工、手动盘点、计分和中文素材来源。
 - [王国兴亡录 / Kingdom Legacy: Feudal Kingdom](games/kingdom-legacy.md)：单人自由桌面，手动管理牌组、轮次、资源和王国记录。
 - [口袋骑士 / Pocket Paladin](games/pocket-paladin.md)：组件与开局、地图和卡面吸附、水晶状态同步。
 - [为了北境森林 / For Northwood!](games/for-northwood.md)：入门与完整开局、独立手牌区、对话牌整理与边缘吸附。

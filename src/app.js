@@ -102,7 +102,16 @@ function pips(value){if(value>6)return `<span class="face-number">${value}</span
 function dieVisual(o){const image=sharedDieImage(o.skin,o.value)||game()?.dieImage?.(o);return image?`<img class="shared-die-image" src="${assetUrl(image)}" alt="" draggable="false">`:pips(o.value);}
 function dieHTML(o){return `<div class="die-face ${sharedDieImage(o.skin,o.value)?'shared-die-face':''}" aria-hidden="true">${dieVisual(o)}</div>`;}
 function tokenSVG(kind,o){const shared=sharedToken(kind);if(shared)return `<img class="shared-token-image" src="${assetUrl(shared.image)}" alt="" draggable="false">${Number.isFinite(o?.value)?`<span class="shared-token-value">${o.value}</span>`:''}`;return game()?.tokens?.some(t=>t.kind===kind)?assetHTML(game().tokenIcon(kind,o)):`<span class="disc-star">${Number.isFinite(o?.value)?o.value:'✦'}</span>`;}
-function tokenFace(o){if(o.kind==='custom'){const image=texture(o.assetId,o.faceUp!==false);return image?cardFace(image,o.faceUp===false):'<span class="token-back" aria-label="背面">●</span>';}return o.faceUp===false?'<span class="token-back" aria-label="背面">●</span>':tokenSVG(o.kind,o);}
+const defaultTokenBack='<span class="token-back" aria-label="背面">●</span>';
+function tokenFace(o){
+  if(o.kind==='custom'){
+    const image=texture(o.assetId,o.faceUp!==false);
+    return image?cardFace(image,o.faceUp===false):defaultTokenBack;
+  }
+  if(o.faceUp!==false)return tokenSVG(o.kind,o);
+  const back=game()?.tokenBack?.(o);
+  return back?assetHTML(back):defaultTokenBack;
+}
 function nodeSignature(o,spread){return JSON.stringify([o.type,o.skin,o.assetId,o.cards?.length,o.cards?.at(-1),o.faces,o.kind,o.name,o.maxCards,o.fixedPosition,o.type==='token'?[o.value,o.faceUp]:null,o.type==='deal'?[o.sourceKey,o.count,o.layout,o.spacing]:null,spread?[spread,o.rotation,o.cards,o.cardFaces,o.faceUp]:null,game()?.objectSignature?.(o),state.mode]);}
 function deckLayersHTML(o,spread){
   if(spread){
@@ -176,7 +185,7 @@ function syncObjects(){
   if(focusedHand?.isConnected&&focusedHand.parentNode===handObjects&&document.activeElement!==focusedHand)focusedHand.focus({preventScroll:true});
   layoutHandInsertion();syncFloatingHandCard();
 }
-function objectLayer(o){return o.type==='board'?-100+o.z/1000000:['die','token'].includes(o.type)?1000000+o.z:o.z;}
+function objectLayer(o){return game()?.objectLayer?.(state,o)??(o.type==='board'?-100+o.z/1000000:['die','token'].includes(o.type)?1000000+o.z:o.z);}
 function updateDie(node,o){const face=node.querySelector('.die-face');if(face&&face.dataset.value!==String(o.value)){face.innerHTML=dieVisual(o);face.dataset.value=String(o.value);}}
 function render({fitView=false}={}){
   $('#app').dataset.mode=state.mode;
@@ -549,7 +558,7 @@ function rotate(amount=90){
 
 function draw(faceUp,deck=primary(),index=deck?.cards.length-1){
   if(deck?.type!=='deck'||!deck.cards.length||deck.locked)return;
-  let destination;try{destination=drawDestination(state,deck.drawTarget?deck:{...deck,drawTarget:{mode:'right',gap:30}});}catch(error){notify(error.message);return;}
+  let destination;try{destination=game()?.drawDestination?.(state,deck)??drawDestination(state,deck.drawTarget?deck:{...deck,drawTarget:{mode:'right',gap:30}});}catch(error){notify(error.message);return;}
   const reserved=state.objects.filter(o=>o.type==='deal'&&o.sourceKey===deck.setupKey).reduce((n,o)=>n+o.count,0);
   if(state.mode==='edit'&&deck.cards.length<=reserved){notify('这些牌已分配给初始牌位，请先减少发牌数量');return;}
   const keepPile=currentDeckScope()==='pile';
@@ -916,7 +925,7 @@ function planCardDrop(moving,ids,forceMerge,point,sourceId){
   }
   if(provider?.cardDropIntent){
     const source=state.objects.find(o=>o.id===sourceId);
-    const intent=provider.cardDropIntent(state,moving,{...point,source});
+    const intent=provider.cardDropIntent(state,moving,{...point,source,forceMerge});
     if(intent)return intent;
   }
   const excluded=provider?.tableObjectVisible?[...ids,...state.objects.filter(o=>!tableObjectVisible(o)).map(o=>o.id)]:ids;
@@ -936,9 +945,10 @@ function updateCardSnapPreview(merge=drag?.alt){
   drag.bottomHover.update(!label&&target?.type==='deck'&&target.maxCards!==1?target.id:null);
   const bottom=!!target&&drag.bottomHover.readyFor(target.id);
   preview.classList.toggle('bottom-drop',bottom);
-  if(placement?.kind==='dice'){
-    const {w,h}=dimensions(state,moving);preview.hidden=false;preview.classList.add('dice-alignment');
-    preview.style.cssText=`--x:${placement.x}px;--y:${placement.y}px;--w:${w}px;--h:${h}px;--angle:${placement.rotation}deg`;
+  if(placement?.kind==='dice'||placement?.kind==='slot'){
+    const {w,h}=dimensions(state,moving);preview.hidden=false;preview.classList.toggle('dice-alignment',placement.kind==='dice');
+    preview.style.cssText=`--x:${placement.x}px;--y:${placement.y}px;--w:${placement.width??w}px;--h:${placement.height??h}px;--angle:${placement.rotation}deg`;
+    if(placement.kind==='slot')preview.querySelector('span').textContent=label||'松手对齐家园格';
     return;
   }
   if(placement?.kind==='edge'){

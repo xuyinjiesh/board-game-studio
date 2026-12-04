@@ -118,9 +118,10 @@ export function removeSetupProfile(session){
   const next=draft.setupProfiles[0];draft.activeSetupProfileId=next.id;draft.setup=structuredClone(next.setup);draft.objects=editorObjects(next.setup);
   return validateSession(draft);
 }
-export function startOpening(session,profileId=session.activeSetupProfileId,random=Math.random){
+export function startOpening(session,profileId,random=Math.random){
   const draft=session.mode==='edit'?saveEditorDraft(session):migrateSession(session);
-  const profile=draft.setupProfiles?.find(p=>p.id===profileId);
+  const id=profileId===undefined?draft.activeSetupProfileId:profileId;
+  const profile=draft.setupProfiles?.find(p=>p.id===id);
   if(draft.setupProfiles&&!profile)throw new Error('请选择角色开局方案');
   if(profile){draft.activeSetupProfileId=profile.id;draft.setup=structuredClone(profile.setup);}
   delete draft.awaitingOpening;
