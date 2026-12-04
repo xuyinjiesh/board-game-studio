@@ -155,6 +155,7 @@ function syncObjects(){
       else node.innerHTML=`<img class="board-image" decoding="async" draggable="false" alt="${escape(objectName(o))}">${game()?.boardOverlay?.(state,o)||''}`;
       node.dataset.signature=signature;
     }
+    if(o.type==='board')game()?.syncBoardOverlay?.(state,o,node);
     const {w,h}=dimensions(state,o);
     node.dataset.gameRole=o.ihRole||o.oddRole||o.frRole||o.mrRole||(state.gameId==='friday'&&o.type==='token'?o.kind:'')||'';
     node.dataset.assetGroup=assetFor(state,o.assetId)?.group||'';
@@ -192,7 +193,10 @@ function render({fitView=false}={}){
   $('#app').dataset.game=state.gameId;
   renderShortcutHints();
   syncObjects();renderSelection();renderInspector(false);renderLibrary();renderDrawTarget();
-  const controls=$('#game-controls');controls.hidden=!game()?.toolbar;updateRegion(controls,game()?.toolbar?.(state)||'');
+  const controls=$('#game-controls'),provider=game();
+  controls.hidden=!provider?.toolbar;
+  updateRegion(controls,provider?.toolbar?.(state)||'');
+  provider?.syncToolbar?.(state,controls);
   const surface=state.mode==='play'&&!state.awaitingOpening?game()?.playSurface?.(state)||'':'';
   gameSurface.hidden=!surface;viewport.classList.toggle('guided-table',!!surface);$('#app').classList.toggle('guided-play',!!surface);
   scene.inert=!!surface;updateRegion(gameSurface,assetHTML(surface));
@@ -778,8 +782,20 @@ document.addEventListener('submit',e=>{
   try{gameAction(form.dataset.gameSubmit,`${form.dataset.gameValue||''}|${value}`);}catch(error){gameError(error);}
 });
 document.addEventListener('change',e=>{
-  if(e.target.dataset.gameInput){try{gameAction(e.target.dataset.gameInput,`${e.target.dataset.gameValue||''}|${e.target.value}`);}catch(error){gameError(error);}return;}
-  const el=e.target;if(el.hasAttribute('data-ih-expansion')){syncExpansionChoices();return;}if(el.dataset.setting){mutate(()=>state.settings[el.dataset.setting]=el.type==='checkbox'?el.checked:Number(el.value));}
+  const el=e.target;
+  if(el.dataset.gameInput){
+    const inline=el.hasAttribute('data-game-inline');
+    if(inline&&el.value===el.defaultValue)return;
+    try{
+      if(inline&&!el.validity.valid)throw new Error(el.validationMessage);
+      gameAction(el.dataset.gameInput,`${el.dataset.gameValue||''}|${el.value}`);
+    }catch(error){
+      if(inline)el.value=el.defaultValue;
+      gameError(error);
+    }
+    return;
+  }
+  if(el.hasAttribute('data-ih-expansion')){syncExpansionChoices();return;}if(el.dataset.setting){mutate(()=>state.settings[el.dataset.setting]=el.type==='checkbox'?el.checked:Number(el.value));}
   if(el.dataset.meta==='name'&&!el.value.trim()){el.value=state.name;notify('游戏名称不能为空');}
   if(el.hasAttribute('data-draw-mode')){
     const o=primary(),mode=el.value;cancelDrawTarget();if(state.mode!=='edit'||!o)return;
@@ -838,6 +854,7 @@ document.addEventListener('focusout',e=>{
 });
 
 viewport.addEventListener('pointerdown',e=>{
+  if(e.target.closest('[data-game-inline]'))return;
   if(state.mode==='play'&&e.button===1){e.preventDefault();return;}
   if(!gameSurface.hidden)return;
   if(movingDeckContents&&e.button===0&&!e.target.closest('button,.view-tools,#game-controls')){
@@ -1024,7 +1041,7 @@ function endDrag(e,cancelled=false){
   else if(previous.deckHeld){for(const o of selection())stopSound(objectSound(o,'pickup'));if(!cancelled)playObjects(selection());renderDeckDrawTools();}
 }
 viewport.addEventListener('pointerup',e=>endDrag(e));viewport.addEventListener('pointercancel',e=>endDrag(e,true));
-viewport.addEventListener('dblclick',e=>{if(spaceDown||e.button!==0||e.target.closest('button:not(.table-object)'))return;const node=e.target.closest('.table-object')||document.elementFromPoint(e.clientX,e.clientY)?.closest('.table-object');if(!node)return;const o=state.objects.find(x=>x.id===node.dataset.id);if(!o)return;if(o.type==='deck'&&deckMenuId===o.id)return;select(o);if(o.type==='deck'){if(currentDeckScope()==='top'&&!o.locked&&o.cards.length)mutate(()=>flipTopCard(o),{audio:'flip'});}else if(o.type==='die'||game()?.canRoll?.(state,o))roll();else if(['card','token'].includes(o.type))flip();});
+viewport.addEventListener('dblclick',e=>{if(spaceDown||e.button!==0||e.target.closest('button:not(.table-object),[data-game-inline]'))return;const node=e.target.closest('.table-object')||document.elementFromPoint(e.clientX,e.clientY)?.closest('.table-object');if(!node)return;const o=state.objects.find(x=>x.id===node.dataset.id);if(!o)return;if(o.type==='deck'&&deckMenuId===o.id)return;select(o);if(o.type==='deck'){if(currentDeckScope()==='top'&&!o.locked&&o.cards.length)mutate(()=>flipTopCard(o),{audio:'flip'});}else if(o.type==='die'||game()?.canRoll?.(state,o))roll();else if(['card','token'].includes(o.type))flip();});
 viewport.addEventListener('wheel',e=>{
   if(!gameSurface.hidden)return;
   e.preventDefault();
@@ -1054,6 +1071,7 @@ viewport.addEventListener('wheel',e=>{
   }
 },{passive:false});
 viewport.addEventListener('contextmenu',e=>{
+  if(e.target.closest('[data-game-inline]'))return;
   const node=e.target.closest('.table-object');if(!node)return;
   e.preventDefault();if(drag?.kind==='deck-menu')return;
   if(drag)endDrag({pointerId:drag.pointerId},true);
@@ -1120,7 +1138,16 @@ document.addEventListener('keyup',e=>{
 document.addEventListener('focusin',e=>{if(e.target.closest(textInput))stopTablePan();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTablePan();});
 window.addEventListener('blur',()=>{stopTablePan();releaseSpacePan();if(drag)endDrag({pointerId:drag.pointerId},true);});
-objects.addEventListener('keydown',e=>{if(e.key==='Enter'){const o=state.objects.find(o=>o.id===e.target.closest('.table-object')?.dataset.id);if(o)select(o,e.shiftKey);}});
+objects.addEventListener('keydown',e=>{
+  if(e.target.matches('[data-game-inline]')){
+    if(e.isComposing||!['Enter','Escape'].includes(e.key))return;
+    e.preventDefault();
+    if(e.key==='Escape')e.target.value=e.target.defaultValue;
+    e.target.blur();
+    return;
+  }
+  if(e.key==='Enter'){const o=state.objects.find(o=>o.id===e.target.closest('.table-object')?.dataset.id);if(o)select(o,e.shiftKey);}
+});
 $('#modal').addEventListener('close',()=>{if(!$('#modal').open&&state.awaitingOpening&&['opening-choice','expansion-choice'].includes($('#modal').dataset.kind))plaza.show('all').catch(error=>notify(error.message));});
 async function imageData(file){if(file.size>20*1024*1024)throw new Error('单张图片请小于 20 MB');if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('只支持 PNG、JPG 和 WebP 图片');const image=await createImageBitmap(file);const scale=Math.min(1,1200/Math.max(image.width,image.height)),canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);image.close();return {data:canvas.toDataURL('image/webp',.9),width:canvas.width,height:canvas.height,name:file.name.replace(/\.[^.]+$/,'').slice(0,80)};}
 $('#asset-input').addEventListener('change',async e=>{

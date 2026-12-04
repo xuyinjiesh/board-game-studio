@@ -11,7 +11,7 @@ const dice=s=>s.objects.filter(o=>o.type==='die');
 const randomValues=values=>{let i=0;return ()=>((values[i++%values.length]-.5)/6);};
 const unchanged=(s,fn)=>{const before=structuredClone(s);assert.throws(fn);assert.deepEqual(s,before);};
 
-test('Clever registers all seven original sheets with the right dice palettes and portable assets',()=>{
+test('Clever registers the seven original sheets with the right dice and portable assets',()=>{
   const p=createProject('clever');assert.equal(p.setupProfiles.length,7);
   assert.equal(new Set(p.setupProfiles.map(p=>p.id)).size,7);
   assert.equal(p.activeSetupProfileId,'clever-one');
@@ -28,7 +28,7 @@ test('Clever registers all seven original sheets with the right dice palettes an
     for(const d of dice(s))for(let value=1;value<=6;value++){
       const image=clever.dieImage({...d,value});assert.ok(existsSync(new URL('../public'+image,import.meta.url)));
     }
-    assert.ok(cleverBoardOverlay(s,board(s)).includes('data-game-action="clever-cell"'));
+    assert.ok(cleverBoardOverlay(s,board(s)).includes('data-game-action="clever-mark"'));
   }
   for(const a of p.assets)assert.ok(existsSync(new URL('../public'+a.front,import.meta.url)));
   for(let version=1;version<=4;version++)assert.ok(existsSync(new URL(`../public/assets/clever/rules-${version}-zh.pdf`,import.meta.url)));
@@ -36,19 +36,93 @@ test('Clever registers all seven original sheets with the right dice palettes an
   assert.equal((openingChoicesHTML(p).match(/<img /g)||[]).length,7);
 });
 
+test('first-generation openings restore missing dice while preserving paper progress and manual play',()=>{
+  for(const id of ['one','challenge-one']){
+    const s=startOpening(createProject('clever'),'clever-'+id),b=board(s),palette=dice(s).map(d=>d.cleverDie);
+    b.cleverNotes['round-1']='×';
+    b.cleverNotes['orange-0']='18';
+    b.cleverScores[3]=18;
+    const profile=s.setupProfiles.find(p=>p.id===s.activeSetupProfileId);
+    dice(s)[0].value=5;
+    dice(s)[0].x+=38;
+    assert.deepEqual(migrateSession(s).objects,s.objects);
+    s.objects=[b];
+    assert.equal(dice(migrateSession(s)).length,0);
+    for(const source of [s,s.setup,profile.setup,...(id==='one'?[s.initialSetup]:[])]){
+      source.objects=[board(source)];
+      delete board(source).cleverTurn;
+    }
+    profile.description=profile.description.replace('六色骰','自行掷骰');
+    const loaded=migrateSession(s);
+    assert.deepEqual(dice(loaded).map(d=>d.cleverDie),palette);
+    assert.deepEqual(board(loaded).cleverNotes,b.cleverNotes);
+    assert.deepEqual(board(loaded).cleverScores,b.cleverScores);
+    assert.deepEqual(migrateSession(loaded),loaded);
+    assert.equal(dice(startOpening(loaded)).length,6);
+    assert.match(loaded.setupProfiles.find(p=>p.id===s.activeSetupProfileId).description,/六色骰/);
+    assert.deepEqual(clever.tableLayout(loaded),{});
+    assert.match(clever.toolbar(loaded),/data-game-action="scorecard"/);
+    assert.equal(cleverScore(loaded).total,18);
+    assert.doesNotMatch(clever.toolbar(loaded),/clever-(roll|passive|next|plus)/);
+    unchanged(loaded,()=>cleverRoll(loaded));
+    clever.act(loaded,'clever-write',`${b.id}|round-2|×`);
+    assert.equal(board(loaded).cleverNotes['round-2'],'×');
+  }
+});
+
 test('paper writing supports crosses, earned/spent resources, zero, large final values, erasing and validation',()=>{
   const s=createCleverSession(),b=board(s);
   writeCleverCell(s,b.id,'yellow-0-0','×');writeCleverCell(s,b.id,'reroll-0','○');
   writeCleverCell(s,b.id,'orange-0','0');writeCleverCell(s,b.id,'orange-1','18');
   assert.equal(b.cleverNotes['orange-0'],'0');assert.equal(b.cleverNotes['orange-1'],'18');
+  assert.match(cleverBoardOverlay(s,b),/<input[^>]+data-clever-key="orange-1"[^>]+inputmode="numeric"[^>]+data-game-inline value="18"/);
+  clever.act(s,'clever-write',`${b.id}|orange-1|27`);
+  assert.equal(b.cleverNotes['orange-1'],'27');
   writeCleverCell(s,b.id,'yellow-0-0','');assert.equal(b.cleverNotes['yellow-0-0'],undefined);
   for(const [id,key,value] of [[b.id,'absent','×'],['absent','orange-0','2'],[b.id,'orange-0','<img>'],[b.id,'orange-0','-1'],[b.id,'orange-0','1.5'],[b.id,'orange-0','1000'],[b.id,'yellow-0-0','5']])
     unchanged(s,()=>writeCleverCell(s,id,key,value));
   s.mode='edit';unchanged(s,()=>writeCleverCell(s,b.id,'orange-0','2'));
 });
 
+test('paper marks offer just the valid symbols for each kind of cell',()=>{
+  const s=createCleverSession(),b=board(s);
+  for(const [key,marks] of [
+    ['green-0',['×',undefined]],
+    ['reroll-0',['○','×',undefined]],
+    ['bonus-yellow-483-0',['✓',undefined]]
+  ])for(const mark of marks){
+    clever.act(s,'clever-mark',`${b.id}|${key}`);
+    assert.equal(b.cleverNotes[key],mark);
+  }
+  unchanged(s,()=>clever.act(s,'clever-mark',`${b.id}|orange-0`));
+  unchanged(s,()=>writeCleverCell(s,b.id,'green-0','✓'));
+  const two=createCleverSession(()=>0,'two'),yellow=board(two);
+  for(const mark of ['○','×',undefined]){
+    clever.act(two,'clever-mark',`${yellow.id}|yellow-0`);
+    assert.equal(yellow.cleverNotes['yellow-0'],mark);
+  }
+  b.cleverNotes['green-0']='/';
+  const loaded=migrateSession(s);
+  assert.match(cleverBoardOverlay(loaded,board(loaded)),/data-clever-value="\/"[^>]*>\/<\/button>/);
+  clever.act(loaded,'clever-mark',`${b.id}|green-0`);
+  assert.equal(board(loaded).cleverNotes['green-0'],undefined);
+});
+
+test('dice snap to empty printed wells on rotated sheets',()=>{
+  const s=createCleverSession(),b=board(s),[first,second]=dice(s);
+  b.rotation=90;
+  const x=b.x-(83/1263-.5)*b.height,y=b.y+(87/893-.5)*b.width;
+  Object.assign(first,{x:x+9,y:y-5});
+  const placement=clever.cardPlacement(s,first);
+  assert.ok(Math.hypot(placement.x-x,placement.y-y)<.001);
+  assert.equal(placement.rotation,90);
+  Object.assign(first,placement);
+  Object.assign(second,{x,y});
+  assert.equal(clever.cardPlacement(s,second),undefined);
+});
+
 test('choosing only discards strictly lower dice and never rerolls selected or plated dice',()=>{
-  const s=createCleverSession();cleverRoll(s,randomValues([2,3,3,5,6,1]));
+  const s=createCleverSession(()=>0,'two');cleverRoll(s,randomValues([2,3,3,5,6,1]));
   cleverChoose(s,dice(s)[1].id);
   assert.deepEqual(dice(s).map(d=>d.cleverZone),['plate','chosen','pool','pool','pool','plate']);
   const old=dice(s).map(d=>d.value);cleverRoll(s,()=>0);
@@ -61,16 +135,16 @@ test('choosing only discards strictly lower dice and never rerolls selected or p
 });
 
 test('a high die can end active play early and skipped throws still consume one of three rolls',()=>{
-  const s=createCleverSession();cleverRoll(s,randomValues([6,1,2,3,4,5]));cleverChoose(s,dice(s)[0].id);
+  const s=createCleverSession(()=>0,'two');cleverRoll(s,randomValues([6,1,2,3,4,5]));cleverChoose(s,dice(s)[0].id);
   assert.equal(board(s).cleverTurn.phase,'endActive');assert.equal(board(s).cleverTurn.roll,1);
   assert.equal(dice(s).filter(d=>d.cleverZone==='plate').length,5);
-  const skip=createCleverSession();for(let i=0;i<3;i++){cleverRoll(skip,()=>0);clever.act(skip,'clever-skip','');}
+  const skip=createCleverSession(()=>0,'two');for(let i=0;i<3;i++){cleverRoll(skip,()=>0);clever.act(skip,'clever-skip','');}
   assert.equal(board(skip).cleverTurn.roll,3);assert.equal(board(skip).cleverTurn.phase,'endActive');
   assert.equal(dice(skip).filter(d=>d.cleverZone==='plate').length,6);
 });
 
 test('reroll spends a circled reward without increasing the regular roll count',()=>{
-  const s=createCleverSession();cleverRoll(s,()=>0);
+  const s=createCleverSession(()=>0,'two');cleverRoll(s,()=>0);
   unchanged(s,()=>cleverRoll(s,()=>.9,{reroll:true}));
   writeCleverCell(s,board(s).id,'reroll-0','○');cleverRoll(s,()=>.9,{reroll:true});
   assert.equal(board(s).cleverNotes['reroll-0'],'×');assert.equal(board(s).cleverTurn.roll,1);
@@ -79,18 +153,18 @@ test('reroll spends a circled reward without increasing the regular roll count',
 });
 
 test('passive phase rolls six dice, exposes the lowest three and uses distance to break ties',()=>{
-  const s=createCleverSession();cleverRoll(s,()=>0);cleverChoose(s,dice(s)[0].id);
+  const s=createCleverSession(()=>0,'two');cleverRoll(s,()=>0);cleverChoose(s,dice(s)[0].id);
   dice(s).forEach((d,i)=>{d.x=930;d.y=100+i*90;});
   cleverPassive(s,randomValues([1,3,3,3,6,6]));
-  assert.deepEqual(dice(s).filter(d=>d.cleverZone==='plate').map(d=>d.cleverDie),['yellow','green','orange']);
+  assert.deepEqual(dice(s).filter(d=>d.cleverZone==='plate').map(d=>d.cleverDie),['yellow','green','pink']);
   assert.equal(board(s).cleverTurn.phase,'passivePick');
   unchanged(s,()=>cleverChoose(s,dice(s)[4].id));unchanged(s,()=>cleverRoll(s));
   cleverChoose(s,dice(s)[2].id);assert.equal(board(s).cleverTurn.phase,'endRound');
   assert.equal(dice(s).filter(d=>d.cleverZone==='chosen').length,1);
 });
 
-test('all seven sheets can finish six rounds and cannot advance or reroll after completion',()=>{
-  for(const sheet of CLEVER_SHEETS){
+test('all assisted sheets can finish six rounds and cannot advance or reroll after completion',()=>{
+  for(const sheet of CLEVER_SHEETS.filter(sheet=>sheet.version!==1)){
     const s=createCleverSession(()=>0,sheet.id);
     for(let round=1;round<=6;round++){
       assert.equal(board(s).cleverTurn.round,round);cleverRoll(s,()=>0);
@@ -113,13 +187,23 @@ test('Twice Clever return action is before the next throw, and restores an empty
   assert.equal(dice(s)[1].value,6);assert.equal(b.cleverTurn.roll,2);
 });
 
-test('extra die spends a resource only once per die and is disabled for the supplied first-edition solo rules',()=>{
+test('extra die spends a resource only once per die',()=>{
   const s=createCleverSession(()=>0,'three'),b=board(s);cleverRoll(s,randomValues([6,1,2,3,4,5]));cleverChoose(s,dice(s)[0].id);
   writeCleverCell(s,b.id,'plus-0','○');writeCleverCell(s,b.id,'plus-1','○');
   clever.act(s,'clever-plus','',[dice(s)[0].id]);assert.equal(b.cleverNotes['plus-0'],'×');
   unchanged(s,()=>clever.act(s,'clever-plus','',[dice(s)[0].id]));
   clever.act(s,'clever-plus','',[dice(s)[1].id]);assert.equal(b.cleverNotes['plus-1'],'×');
-  const one=createCleverSession();unchanged(one,()=>clever.act(one,'clever-plus','',[dice(one)[0].id]));
+});
+
+test('first-edition solo rating highlights the correct band at score boundaries',()=>{
+  const s=createCleverSession(),id=board(s).id;
+  for(const [total,range] of [[139,'139 及以下'],[140,'140–159'],[159,'140–159'],[160,'160–179'],[180,'180–199'],[200,'200–219'],[220,'220–239'],[240,'240–259'],[260,'260–280'],[280,'260–280'],[281,'281 及以上']]){
+    clever.act(s,'clever-score',`${id}|0|${total}`);
+    const scorecard=clever.scorecard(s);
+    assert.equal((scorecard.match(/aria-current="true"/g)||[]).length,1);
+    assert.ok(scorecard.includes(`aria-current="true"><th scope="row">${range}</th>`));
+  }
+  assert.doesNotMatch(clever.scorecard(createCleverSession(()=>0,'challenge-one')),/单人分数对照/);
 });
 
 test('first-edition scores match printed tracks and foxes, with explicit manual overrides for every edition',()=>{
@@ -155,8 +239,10 @@ test('rendered notes are escaped and all four rule links resolve under project h
   for(let i=1;i<=4;i++)assert.ok(journal.includes(`/board-game-studio/assets/clever/rules-${i}-zh.pdf`));
 });
 
-test('malformed imported paper notes, scores and turn data are rejected in progress and all saved openings',()=>{
+test('malformed imported paper notes, scores and legacy turn data are rejected in progress and all saved openings',()=>{
   const base=createProject('clever');
+  const legacyTurn=board(createCleverSession(()=>0,'two')).cleverTurn;
+  for(const o of [base.objects[0],base.initialSetup.objects[0],base.setupProfiles[0].setup.objects[0]])o.cleverTurn=structuredClone(legacyTurn);
   for(const modify of [
     o=>o.cleverNotes=[],o=>o.cleverNotes={unknown:'×'},o=>o.cleverNotes={'orange-0':'<script>'},
     o=>o.cleverScores={foxes:-1},o=>o.cleverScores={'0':1.5},o=>o.cleverScores={unknown:3},

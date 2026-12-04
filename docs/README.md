@@ -34,4 +34,4 @@ README 介绍整体功能；详细操作、内部实现、游戏专用行为与�
 - [52王国 / 52 Realms: Adventures](games/52-realms.md)：三张地图、六位角色、随机准备、诅咒揭示与牌位计分。
 - [迷你游侠 / Mini Rogue](games/mini-rogue.md)：标准与战役开局、双面地图、九宫格一键换区、八位角色与独立传说牌堆。
 - [迷你地下城 / One Deck Dungeon](games/one-deck-dungeon.md)：单人冒险，基础版与暗影森林可按图标混编，使用原版标记和手动楼层遮盖。
-- [聪明系列 / Clever](games/clever.md)：四代与三张挑战纸、纸面填写、单人选骰与银盘流程、奖励记录及计分。
+- [聪明系列 / Clever](games/clever.md)：四代与三张挑战纸、直接填写数字、绝顶聪明手动回合与单人分数对照、第二至四代选骰辅助。
