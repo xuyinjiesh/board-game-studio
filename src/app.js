@@ -156,7 +156,7 @@ function syncObjects(){
       node.dataset.signature=signature;
     }
     const {w,h}=dimensions(state,o);
-    node.dataset.gameRole=o.ihRole||o.oddRole||o.frRole||(state.gameId==='friday'&&o.type==='token'?o.kind:'')||'';
+    node.dataset.gameRole=o.ihRole||o.oddRole||o.frRole||o.mrRole||(state.gameId==='friday'&&o.type==='token'?o.kind:'')||'';
     node.dataset.assetGroup=assetFor(state,o.assetId)?.group||'';
     node.className=`table-object ${o.type} ${held?'in-hand':''} ${o.type==='deal'&&o.layout==='deck'?'deck generated-pile':''} ${o.fixedPosition?'fixed-position':''} ${sharedToken(o.kind)?'shared-token':''} ${o.type==='token'&&o.kind?.startsWith('ih-')?'ih-square-marker':''} ${o.faceUp===false?'face-down':''} ${selected.has(o.id)?'selected':''} ${o.locked?'locked':''} ${drag?.ids?.includes(o.id)?'dragging':''} ${rolling.has(o.id)?'rolling':''}`;
     if(spread)node.classList.add('spread-pile');
@@ -714,9 +714,9 @@ actions['ih-clear-expansions']=()=>{$$('[data-ih-expansion]').forEach(el=>el.che
 actions['ih-all-expansions']=()=>{$$('[data-ih-expansion]').forEach(el=>el.checked=true);syncExpansionChoices();};
 actions['mr-choose-roles']=()=>{
   try{
-    const options={packs:$$('[data-mr-expansion]:checked').map(el=>el.dataset.mrExpansion),map:$('#mr-map').value};
+    const options={packs:$$('[data-mr-expansion]:checked').map(el=>el.dataset.mrExpansion),map:$('#mr-map').value,mode:$('input[name="mr-play-mode"]:checked').value};
     openingDraft=game().configureOpening(saveEditorDraft(state),options);
-    openModal(`<h2>选择冒险者</h2><p class="modal-lead">${options.map==='tower'?'高塔':'地牢'} · ${options.packs.length?`已启用 ${options.packs.length} 个 DLC`:'仅基础版'}。选择角色后开始新一局。</p>${openingChoicesHTML(openingDraft)}<button class="full-width quiet" data-action="mr-back-expansions">返回 DLC 选择</button>`,true);
+    openModal(`<h2>选择冒险者</h2><p class="modal-lead">${options.mode==='campaign'?'战役模式':'标准模式'} · ${options.map==='tower'?'高塔':'地牢'} · ${options.packs.length?`已启用 ${options.packs.length} 个扩展`:'基础版'}</p>${openingChoicesHTML(openingDraft)}<button class="full-width quiet" data-action="mr-back-expansions">返回开局设置</button>`,true);
     $('#modal').dataset.kind='opening-choice';
   }catch(error){notify(error.message);}
 };

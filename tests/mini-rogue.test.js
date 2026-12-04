@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {createProject,startOpening,openEditor,saveEditorDraft,migrateSession,copyProject,addSetupProfile} from '../src/projects.js';
-import {validateSession,dimensions,baseObject,mergeCards,takeDeckCard,appendDeckEntries} from '../src/model.js';
+import {validateSession,dimensions,baseObject,mergeCards,takeDeckCard,appendDeckEntries,deckEntries,replaceDeckEntries} from '../src/model.js';
 import {miniRogueAssets} from '../src/games/mini-rogue-assets.js';
 import {miniRogue,MINI_ROGUE_PACKS,miniRogueOptions,miniRogueHeroes,createMiniRogueSession,configureMiniRogueOpening,dealMiniRogueArea,drawMiniRogueLore,miniRogueAnchors,adjustMiniRogueToken,dropMiniRogueToken,miniRogueDieImage} from '../src/games/mini-rogue.js';
 const pile=(s,role)=>s.objects.find(o=>o.type==='deck'&&o.mrRole===role);
 const token=(s,key)=>s.objects.find(o=>o.kind==='mr-'+key);
 const ids=s=>s.objects.flatMap(o=>o.type==='card'?[o.assetId]:o.type==='deck'?o.cards:[]);
 const roomIds=s=>ids(s).filter(id=>s.assets.find(a=>a.id===id)?.group==='room').sort();
-const all={packs:MINI_ROGUE_PACKS.map(p=>p.id),map:'tower'};
+const all={packs:MINI_ROGUE_PACKS.map(p=>p.id),map:'tower',mode:'standard'};
 
 test('Mini Rogue bundles the supplied cards once, pairs reference faces and identifies every DLC',()=>{
   assert.equal(miniRogueAssets.length,82);assert.equal(new Set(miniRogueAssets.map(a=>a.id)).size,82);
@@ -25,11 +25,12 @@ test('Mini Rogue bundles the supplied cards once, pairs reference faces and iden
 });
 
 test('entry defaults to the base set; each independently enabled DLC affects only its own decks',()=>{
-  const base=createProject('mini-rogue');assert.deepEqual(base.miniRogueOptions,{packs:[],map:'dungeon'});
+  const base=createProject('mini-rogue');assert.deepEqual(base.miniRogueOptions,{packs:[],map:'dungeon',mode:'standard'});
   assert.equal(base.setupProfiles.length,4);assert.equal(base.assets.some(a=>a.expansion),false);
   assert.equal(pile(base,'lore'),undefined);assert.equal(roomIds(base).length,20);
   assert.equal((miniRogue.expansionChoiceHTML(base).match(/data-mr-expansion=/g)||[]).length,4);
-  assert.doesNotMatch(miniRogue.expansionChoiceHTML(base),/checked/);
+  assert.match(miniRogue.expansionChoiceHTML(base),/value="standard" checked/);
+  assert.doesNotMatch(miniRogue.expansionChoiceHTML(base),/data-mr-expansion="[^"]+" checked/);
   for(const p of MINI_ROGUE_PACKS){
     const s=configureMiniRogueOpening(base,{packs:[p.id]});validateSession(s);
     assert.ok(s.assets.every(a=>!a.expansion||a.expansion===p.id));
@@ -38,9 +39,26 @@ test('entry defaults to the base set; each independently enabled DLC affects onl
     assert.equal(!!pile(s,'lore'),p.id==='depths');
   }
   assert.equal(base.assets.some(a=>a.expansion),false);
-  for(const options of [null,[],{packs:['bad']},{packs:['depths','depths']},{map:'bad'},{packs:'depths'}])assert.throws(()=>miniRogueOptions(options));
+  for(const options of [null,[],{packs:['bad']},{packs:['depths','depths']},{map:'bad'},{mode:'bad'},{packs:'depths'}])assert.throws(()=>miniRogueOptions(options));
   assert.throws(()=>createMiniRogueSession(()=>.5,'skeleton'));
   const bad=structuredClone(base);bad.miniRogueOptions={packs:['bad']};assert.throws(()=>migrateSession(bad));
+});
+
+test('mode choice changes campaign resources and keeps unrelated cards out of new openings',()=>{
+  const standard=createProject('mini-rogue'),options={...all,mode:'campaign'};
+  const configured=configureMiniRogueOpening(standard,options);
+  assert.match(miniRogue.expansionChoiceHTML(configured),/value="campaign" checked/);
+  for(const hero of miniRogueHeroes(options)){
+    const s=startOpening(configured,hero.id,()=>.4);
+    assert.deepEqual(migrateSession(JSON.parse(JSON.stringify(s))).miniRogueOptions,options);
+    for(const [key,cost] of [['hp',2],['food',1],['gold',3]])assert.equal(token(s,key).value,Math.max(0,hero[key]-cost));
+    assert.ok(ids(s).includes('mr-rewards'));
+    assert.ok(s.objects.some(o=>o.assetId==='mr-campaign'));
+    assert.ok(!ids(s).some(id=>['mr-versus','mr-stance'].includes(id)));
+  }
+  assert.ok(!standard.objects.some(o=>['mr-campaign','mr-versus','mr-stance'].includes(o.assetId)));
+  const legacy=structuredClone(standard);delete legacy.miniRogueOptions.mode;
+  assert.equal(miniRogueOptions(migrateSession(legacy).miniRogueOptions).mode,'standard');
 });
 
 test('every hero starts with printed resources, potions and the selected map across restarts',()=>{
@@ -63,7 +81,11 @@ test('openings deal eight unique rooms, reveal only the entrance and put Og belo
   const a=startOpening(source,source.activeSetupProfileId,()=>.1),b=startOpening(source,source.activeSetupProfileId,()=>.9);
   for(const s of [a,b]){
     const rooms=s.objects.filter(o=>o.mrRole==='room');assert.equal(rooms.length,8);
-    assert.equal(rooms.filter(o=>o.faceUp).length,1);assert.equal(rooms.find(o=>o.faceUp).x,455);
+    assert.equal(rooms.filter(o=>o.faceUp).length,1);
+    const entry=rooms.find(o=>o.faceUp);
+    assert.equal(entry.x,Math.min(...rooms.map(o=>o.x)));assert.equal(entry.y,Math.min(...rooms.map(o=>o.y)));
+    assert.deepEqual([token(s,'pawn').x,token(s,'pawn').y],[entry.x,entry.y]);
+    assert.equal(pile(s,'rooms').rotation,90);assert.equal(pile(s,'bosses').x,Math.max(...rooms.map(o=>o.x)));
     assert.equal(new Set(roomIds(s)).size,34);assert.equal(pile(s,'rooms').cards.length,26);
     assert.equal(pile(s,'bosses').cards.length,4);assert.equal(pile(s,'bosses').cards[0],'mr-boss-og');
     assert.equal(pile(s,'boss-reserve').cards.length,4);
@@ -71,6 +93,83 @@ test('openings deal eight unique rooms, reveal only the entrance and put Og belo
   }
   assert.notDeepEqual(pile(a,'bosses').cards,pile(b,'bosses').cards);
   assert.notDeepEqual(pile(a,'rooms').cards,pile(b,'rooms').cards);
+});
+
+test('the wide tabletop leaves space between the dungeon grid, map and player area even with campaign and lore',()=>{
+  const s=createMiniRogueSession(()=>.4,'priestess',{mode:'campaign',packs:['depths']});
+  const bounds=o=>{
+    let {w,h}=dimensions(s,o);
+    if(o.rotation===90)[w,h]=[h,w];
+    return {left:o.x-w/2,right:o.x+w/2,top:o.y-h/2,bottom:o.y+h/2};
+  };
+  const grid=s.objects.filter(o=>o.mrRole==='room'||o.mrRole==='bosses').map(bounds);
+  const left=[s.objects.find(o=>o.assetId==='mr-dungeon'),...['rooms','boss-reserve','defeated','lore','lore-reveal','lore-discard'].map(role=>pile(s,role))].map(bounds);
+  const right=[...s.objects.filter(o=>['mr-player','mr-campaign','mr-rewards'].includes(o.assetId)||o.mrRole==='hero'||o.type==='die'),pile(s,'inventory')].map(bounds);
+  assert.ok(Math.min(...grid.map(o=>o.left))-Math.max(...left.map(o=>o.right))>=20);
+  assert.ok(Math.min(...right.map(o=>o.left))-Math.max(...grid.map(o=>o.right))>=36);
+  for(const section of [left,grid,right])for(const [i,a] of section.entries())for(const b of section.slice(i+1)){
+    assert.ok(a.right+12<=b.left||b.right+12<=a.left||a.bottom+12<=b.top||b.bottom+12<=a.top);
+  }
+});
+
+test('next area follows each map, collects room cards and parks unremoved bosses through the finale',()=>{
+  for(const [map,exits] of [['dungeon',[2,4,7,10]],['tower',[3,6,8,10]]]){
+    const s=createMiniRogueSession(()=>.4,'priestess',{map,packs:['depths']}),before=roomIds(s);
+    const rooms=s.objects.filter(o=>o.mrRole==='room'),held=rooms[0].assetId;
+    mergeCards(s,[pile(s,'inventory').id,rooms[0].id],{targetId:pile(s,'inventory').id});
+    const foreign={assetId:'mr-stance',faceUp:true,rotation:180};
+    const mixed=mergeCards(s,[rooms[1].id,rooms[2].id]);
+    appendDeckEntries(mixed,[foreign]);
+    const source=pile(s,'rooms'),entries=deckEntries(source);
+    replaceDeckEntries(source,entries.map((e,i)=>i===0?{...e,faceUp:true,rotation:0}:e));
+    drawMiniRogueLore(s);
+    const lore=structuredClone(pile(s,'lore-reveal')),hp=token(s,'hp').value,food=token(s,'food').value;
+    token(s,'monster').value=5;
+    for(let area=2;area<=10;area++){
+      dealMiniRogueArea(s,()=>.7,{advance:true});validateSession(s);
+      const boss=pile(s,'bosses');
+      assert.equal(token(s,'area').value,area);
+      assert.equal(token(s,'area').x,miniRogueAnchors(s,'area')[area-1].x);
+      assert.equal(boss.faceUp,exits.includes(area));
+      assert.ok(deckEntries(boss).slice(0,-1).every(e=>!e.faceUp));
+      assert.equal(boss.cards.length,4-exits.filter(n=>n<area).length);
+      assert.deepEqual(roomIds(s),before);
+      assert.deepEqual(pile(s,'inventory').cards,[held]);
+      assert.deepEqual(deckEntries(mixed),[foreign]);
+      assert.ok(deckEntries(source).every(e=>!e.faceUp&&e.rotation===undefined));
+      const redealt=s.objects.filter(o=>o.mrRole==='room');
+      assert.equal(redealt.length,8);assert.equal(redealt.filter(o=>o.faceUp).length,1);
+      const entrance=redealt.find(o=>o.faceUp);
+      assert.deepEqual([token(s,'pawn').x,token(s,'pawn').y],[entrance.x,entrance.y]);
+    }
+    assert.equal(token(s,'monster').value,0);
+    assert.equal(token(s,'hp').value,hp);assert.equal(token(s,'food').value,food);
+    assert.deepEqual(pile(s,'lore-reveal'),lore);
+    assert.equal(pile(s,'defeated').cards.length,3);
+    assert.deepEqual(pile(s,'bosses').cards,['mr-boss-og']);
+    const final=structuredClone(s);
+    assert.throws(()=>dealMiniRogueArea(s,()=>.7,{advance:true}),/最终区域/);
+    assert.deepEqual(s,final);
+  }
+});
+
+test('next area preserves authored room slots and a manually cleared boss, and rejects blocked recovery atomically',()=>{
+  const s=createMiniRogueSession(()=>.4),slot=s.initialSetup.objects.find(o=>o.mrRole==='room');
+  Object.assign(slot,{x:455,y:200,width:150,height:210});
+  token(s,'area').locked=true;
+  let before=structuredClone(s);
+  assert.throws(()=>dealMiniRogueArea(s,()=>.7,{advance:true}),/解锁区域标记/);
+  assert.deepEqual(s,before);
+  token(s,'area').locked=false;
+  miniRogue.act(s,'mr-next');
+  const entrance=s.objects.find(o=>o.mrRole==='room'&&o.faceUp);
+  assert.deepEqual([entrance.x,entrance.y,entrance.width,entrance.height],[455,200,150,210]);
+  const defeated=pile(s,'defeated');defeated.locked=true;before=structuredClone(s);
+  assert.throws(()=>dealMiniRogueArea(s,()=>.7,{advance:true}),/已击败首领/);
+  assert.deepEqual(s,before);
+  defeated.locked=false;appendDeckEntries(defeated,[takeDeckCard(pile(s,'bosses'))]);
+  miniRogue.act(s,'mr-next');
+  assert.equal(token(s,'area').value,3);assert.equal(defeated.cards.length,1);assert.equal(pile(s,'bosses').cards.length,3);
 });
 
 test('area rebuilding collects loose and stacked rooms, preserves held items and reveals bosses only on floor exits',()=>{
