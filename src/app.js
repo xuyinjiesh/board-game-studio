@@ -948,7 +948,7 @@ function updateCardSnapPreview(merge=drag?.alt){
   if(placement?.kind==='dice'||placement?.kind==='slot'){
     const {w,h}=dimensions(state,moving);preview.hidden=false;preview.classList.toggle('dice-alignment',placement.kind==='dice');
     preview.style.cssText=`--x:${placement.x}px;--y:${placement.y}px;--w:${placement.width??w}px;--h:${placement.height??h}px;--angle:${placement.rotation}deg`;
-    if(placement.kind==='slot')preview.querySelector('span').textContent=label||'松手对齐家园格';
+    if(placement.kind==='slot')preview.querySelector('span').textContent=label||placement.label||'松手对齐家园格';
     return;
   }
   if(placement?.kind==='edge'){

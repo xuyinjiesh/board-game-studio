@@ -11,7 +11,6 @@
 #app[data-game="kingdom-legacy"][data-mode="play"] .fixed-position:has(.empty-pile) .deck-count{color:#e4cea68c;background:#233d35;border-color:#ba9a624d}
 .scene[data-game="kingdom-legacy"] .card .card-lift,
 .scene[data-game="kingdom-legacy"] .card .card-flipper{transform:none;transform-style:flat}
-.scene[data-game="kingdom-legacy"] .card:is(:hover,.selected):not(.locked):not(.dragging) .card-lift{transform:translateY(-4px)}
 .scene[data-game="kingdom-legacy"] .card.dragging .card-lift{transform:translateY(-10px)}
 .scene[data-game="kingdom-legacy"] .card-side{transform:none;backface-visibility:visible}
 .scene[data-game="kingdom-legacy"] .card:not(.face-down) .card-back,

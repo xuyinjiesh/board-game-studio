@@ -23,7 +23,7 @@ README 介绍整体功能；详细操作、内部实现、游戏专用行为与�
 
 - [果丛 / Grove](games/grove.md)：默认开局、食谱挑战、计分边界与果树格点。
 - [无限都市 / Sprawlopolis](games/sprawlopolis.md)：基础版与六种可选扩展、单人自由桌面、随机开局和手动记分。
-- [女王的老鼠巡逻队 / The Queen’s Mouse Patrol](games/mouse-patrol.md)：地区选牌、巡逻队部署、条件校验和骰子改点。
+- [女王的老鼠巡逻队 / The Queen’s Mouse Patrol](games/mouse-patrol.md)：随机抽取九张地区牌，自由摆放并手动结算，支持牌位与巡逻位吸附。
 - [九卡伯爵 / Count of Nine](games/count-of-nine.md)：九张中文双面牌、选定目标、建造与拆迁、两局赛制。
 - [铁盔 / Iron Helm](games/iron-helm.md)：基础版、扩展组合、角色开局与素材提取。
 - [魔法骑士 / Mage Knight](games/mage-knight.md)：基础版单人征服、四英雄、楔形布图、昼夜与虚拟玩家、城市和本地汉化素材。

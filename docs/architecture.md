@@ -30,7 +30,7 @@
 
 在 `src/games/` 新增游戏模块，在 `src/game-registry.js` 配置动态加载入口，并加入 `src/projects.js` 的 `examples` 列表。模块可提供 `create()` 工厂、标题与介绍、骰子/标记模板、规则数据，以及可选的 `onDrop()` / `score()`。游戏工厂返回通用 session，将全部图片资产与 `initialSetup` 写入项目。没有注册模块的自建项目使用通用行为；导入文件中的文本不会作为代码执行。
 
-规则模式可提供 `playSurface(session)` 取代游玩时的自由桌面，继续通过 `dialog()`、`act()` 接入共用弹窗、撤销和保存。《女王的老鼠巡逻队》将规则状态与可编辑的工坊组件分开；自定义开局仍在普通桌面游玩。
+规则模式可提供 `playSurface(session)` 取代游玩时的自由桌面，继续通过 `dialog()`、`act()` 接入共用弹窗、撤销和保存。《女王的老鼠巡逻队》沿用自由桌面，内置开局通过 `afterOpening()` 随机发牌，拖放通过 `cardPlacement()` 提供位置吸附，旧规则模式的存档会转成可拖放的物件。
 
 修改内置游戏的标题、简介、首批卡牌、版图或 `coverAssetIds` 后，运行 `python scripts/generate-previews.py`（需要 Pillow）更新 `src/example-catalog.js`、`src/board-previews.js` 和 `public/assets/previews/`。生成文件随代码提交，静态构建无需安装 Python。目录一致性、资源体积与模块依赖由测试检查。
 

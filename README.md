@@ -19,7 +19,7 @@
 | --- | --- |
 | 果丛 / Grove | 随机九张开局、双食谱挑战、收获骰与特殊标记、规则阅读和计分辅助 |
 | 无限都市 / Sprawlopolis | 汉化基础版与六种可选扩展、单人自由桌面、随机开局、卡牌对齐、手动计分表 |
-| [女王的老鼠巡逻队 / The Queen’s Mouse Patrol](docs/games/mouse-patrol.md) | 12 张森林地区牌任选 9 张、三色骰与方块、3×3 铺牌、巡逻条件校验、牺牲改点与胜利判定 |
+| [女王的老鼠巡逻队 / The Queen’s Mouse Patrol](docs/games/mouse-patrol.md) | 12 张森林地区牌随机抽 9 张，自由摆放地区牌与三色棋子，支持 3×3 牌位和巡逻位吸附 |
 | [九卡伯爵 / Count of Nine](docs/games/count-of-nine.md) | 九张中文双面牌、五种目标建筑、单人两局赛制、建造与拆迁校验、牌堆轮转和累计计分 |
 | 铁盔 / Iron Helm | 基础版与可选扩展、冒险和地城牌组选择、多角色开局及规则阅读 |
 | [魔法骑士 / Mage Knight](docs/games/mage-knight.md) | 基础版单人征服、四英雄、随机楔形地图、三昼三夜、虚拟玩家和供应列；中文牌图本地导入，移动与战斗手动结算 |
